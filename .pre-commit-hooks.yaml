@@ -1,0 +1,7 @@
+- id: deskcheck
+  name: deskcheck (desk-reject checks for LaTeX papers)
+  description: Page limit, required sections, anonymity leaks, hidden text and broken citations.
+  entry: deskcheck --offline
+  language: python
+  pass_filenames: false
+  files: \.(tex|bib)$

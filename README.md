@@ -63,6 +63,18 @@ Output defaults to plain text. Use `--format json` (or `--json`) for structured 
 
 Exit code is `1` if there is any error (`--strict`: any warning), so it works in CI and pre-commit.
 
+### pre-commit
+
+```yaml
+# .pre-commit-config.yaml
+repos:
+  - repo: https://github.com/ngtiendong/Deskcheck
+    rev: v0.1.0
+    hooks:
+      - id: deskcheck
+        args: [--venue, icml2027]   # runs offline; checks the whole project when a .tex or .bib changes
+```
+
 ## Design choices
 
 - **"Could not verify", never "fake".** Databases miss workshop papers, theses and non-English titles. A
