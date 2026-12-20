@@ -26,8 +26,8 @@ dev = ["pytest>=7", "ruff>=0.5"]
 deskcheck = "deskcheck.cli:main"
 
 [project.urls]
-Homepage = "https://github.com/OWNER/deskcheck"
-Issues = "https://github.com/OWNER/deskcheck/issues"
+Homepage = "https://github.com/ngtiendong/Deskcheck"
+Issues = "https://github.com/ngtiendong/Deskcheck/issues"
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/deskcheck"]

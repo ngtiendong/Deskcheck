@@ -2,7 +2,7 @@
 
 **Find what gets your ML paper desk-rejected before reviewers do.**
 
-[![CI](https://github.com/OWNER/deskcheck/actions/workflows/ci.yml/badge.svg)](https://github.com/OWNER/deskcheck/actions/workflows/ci.yml)
+[![CI](https://github.com/ngtiendong/Deskcheck/actions/workflows/ci.yml/badge.svg)](https://github.com/ngtiendong/Deskcheck/actions/workflows/ci.yml)
 [![PyPI](https://img.shields.io/pypi/v/deskcheck)](https://pypi.org/project/deskcheck/)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 
@@ -84,7 +84,7 @@ Rules live in one YAML file per venue, each rule with a link to its source:
 - **GitHub Action** (for Overleaf projects synced to GitHub):
 
 ```yaml
-- uses: OWNER/deskcheck@v0
+- uses: ngtiendong/Deskcheck@v0
   with:
     path: .
     venue: icml2027
