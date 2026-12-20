@@ -1,0 +1,14 @@
+{
+  "icml2027:author_instructions": {
+    "sha256": "b6cc6afa242437ee91954163f29a9f1bb719a39372bf1d2b0ef242a233222c82",
+    "url": "https://icml.cc/Conferences/2027/AuthorInstructions"
+  },
+  "icml2027:cfp": {
+    "sha256": "e53b9aeb4351cf516f2205d70a755c48c522a35bce79bc986bd4775ff3baf532",
+    "url": "https://icml.cc/Conferences/2027/CallForPapers"
+  },
+  "icml2027:genai_policy": {
+    "sha256": "b40964ac17f71c718e311eafa8569641352b8d2f3b153808e04c3cc83745145e",
+    "url": "https://icml.cc/Conferences/2027/UseOfGenerativeAIByAuthors"
+  }
+}
