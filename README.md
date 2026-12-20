@@ -117,3 +117,10 @@ Always read the official call for papers; a clean deskcheck run is not a guarant
 ## License
 
 MIT
+
+## Support
+
+If deskcheck saved your submission, you can buy the maintainer a coffee:
+
+<!-- TODO(Đồng): replace REPLACE_ME with your Buy Me a Coffee username, and fill in .github/FUNDING.yml -->
+[![Buy Me a Coffee](https://img.shields.io/badge/Buy%20me%20a%20coffee-support-FFDD00?logo=buymeacoffee&logoColor=black)](https://www.buymeacoffee.com/REPLACE_ME)
