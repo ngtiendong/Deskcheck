@@ -1,0 +1,50 @@
+# ICML 2027 submission rules.
+# Every rule links to the page it comes from. Checked 2026-12-20.
+id: icml2027
+name: ICML 2027
+sources:
+  cfp: https://icml.cc/Conferences/2027/CallForPapers
+  author_instructions: https://icml.cc/Conferences/2027/AuthorInstructions
+  genai_policy: https://icml.cc/Conferences/2027/UseOfGenerativeAIByAuthors
+
+page_limit:
+  main_body: 8            # "a main body, which can be up to eight pages long" (author_instructions)
+  # Everything from the first of these headings on does not count.
+  stop_headings: ["Impact Statement", "AI Disclosure Statement", "Acknowledgements",
+                  "Acknowledgments", "References", "Appendix"]
+
+paper_size: letter        # "must be in US letter size (i.e., not A4 or other sizes)"
+
+style:
+  package: icml2027
+  forbidden_options: [accepted]   # [accepted] prints author names: camera-ready only
+
+required_sections:
+  - name: Impact Statement
+    patterns: ["impact statement", "broader impact"]
+    severity: error
+    source: cfp
+    before_references: true
+  - name: AI Disclosure Statement
+    patterns: ["ai disclosure statement", "ai disclosure"]
+    severity: error
+    source: author_instructions
+    before_references: true
+
+anonymity:
+  forbid_acknowledgements: true   # "Avoid acknowledgements, grant numbers, and links to public code repositories."
+  allowed_link_hosts: ["anonymous.4open.science", "openreview.net", "arxiv.org", "doi.org"]
+
+deadlines:
+  - name: Submission site opens
+    date: "2027-01-08"
+  - name: Abstract deadline
+    date: "2027-01-14T23:59:00-12:00"
+  - name: Full paper deadline
+    date: "2027-01-22T23:59:00-12:00"
+  - name: Submission fee ($20, nonrefundable even if desk-rejected)
+    date: "2027-01-28T23:59:00-12:00"
+
+notes:
+  - "No author may appear on more than 20 submissions; one reciprocal reviewer per submission."
+  - "Unpaid papers without a fee waiver are desk rejected."

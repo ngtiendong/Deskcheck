@@ -1,0 +1,35 @@
+# Weekly: detect changes to the official venue pages each rules file cites and
+# open an issue so the YAML can be updated.
+name: Venue rules watch
+on:
+  schedule:
+    - cron: "0 2 * * 1"    # Monday 09:00 Hanoi
+  workflow_dispatch:
+permissions:
+  contents: write
+  issues: write
+jobs:
+  watch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -e .
+      - id: diff
+        run: python scripts/rules_watch.py --state .github/rules-state.json
+      - if: steps.diff.outputs.changed != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh issue create --title "Venue page changed" \
+            --body "These official pages changed since the last check. Does a rules YAML need an update? ${{ steps.diff.outputs.changed }}" \
+            --label venue || gh issue create --title "Venue page changed" \
+            --body "These official pages changed since the last check. Does a rules YAML need an update? ${{ steps.diff.outputs.changed }}"
+      - name: Save fingerprints
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add .github/rules-state.json
+          git diff --cached --quiet || (git commit -m "chore: update venue page fingerprints" && git push)

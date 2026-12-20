@@ -1,0 +1,17 @@
+# Nightly: verify the reference lookups against the real APIs, so a change in
+# Crossref/OpenAlex/DBLP/arXiv responses is caught before users hit it.
+name: Live reference check
+on:
+  schedule:
+    - cron: "17 1 * * *"   # 08:17 Hanoi
+  workflow_dispatch:
+jobs:
+  live:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -e .
+      - run: python scripts/live_smoke.py

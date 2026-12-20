@@ -1,0 +1,171 @@
+"""Reference checks: undefined keys, and every cited reference looked up in
+Crossref, OpenAlex, DBLP and arXiv. A miss is reported as "could not verify",
+never as fake: databases miss workshop papers, theses and non-English titles."""
+from __future__ import annotations
+
+import difflib
+import json
+import re
+import unicodedata
+import urllib.parse
+import xml.etree.ElementTree as ET
+from concurrent.futures import ThreadPoolExecutor
+from typing import Callable, List, Optional, Tuple
+
+from ..bib import load_bibs
+from ..context import Context
+from ..findings import Finding
+from ..net import Cache, http_get
+
+MATCH = 0.90
+ARXIV_ID_RE = re.compile(r"(\d{4}\.\d{4,5})(v\d+)?")
+SKIP_TYPES = {"misc", "online", "software", "dataset", "manual", "electronic", "webpage"}
+
+
+def norm(title: str) -> str:
+    t = unicodedata.normalize("NFKD", title).encode("ascii", "ignore").decode()
+    t = re.sub(r"[^a-z0-9 ]+", " ", t.lower())
+    return re.sub(r"\s+", " ", t).strip()
+
+
+def similar(a: str, b: str) -> float:
+    a, b = norm(a), norm(b)
+    if not a or not b:
+        return 0.0
+    if a == b:
+        return 1.0
+    # titles with a subtitle are often stored without it
+    short, long_ = sorted((a, b), key=len)
+    if len(short) > 25 and long_.startswith(short):
+        return 0.95
+    return difflib.SequenceMatcher(None, a, b).ratio()
+
+
+def _json(fetch, url):
+    body = fetch(url)
+    return json.loads(body) if body else None
+
+
+def crossref_doi(fetch, doi: str) -> Optional[str]:
+    data = _json(fetch, "https://api.crossref.org/works/" + urllib.parse.quote(doi, safe="/"))
+    if not data:
+        return None
+    titles = data.get("message", {}).get("title") or []
+    return titles[0] if titles else ""
+
+
+def openalex(fetch, title: str) -> List[str]:
+    q = urllib.parse.quote(norm(title))
+    data = _json(fetch, f"https://api.openalex.org/works?search={q}&per-page=5&select=title,doi")
+    return [r.get("title") or "" for r in (data or {}).get("results", [])]
+
+
+def dblp(fetch, title: str) -> List[str]:
+    q = urllib.parse.quote(norm(title))
+    data = _json(fetch, f"https://dblp.org/search/publ/api?q={q}&format=json&h=5")
+    hits = (((data or {}).get("result") or {}).get("hits") or {}).get("hit") or []
+    return [re.sub(r"\.$", "", h.get("info", {}).get("title", "")) for h in hits]
+
+
+def arxiv(fetch, title: str = "", arxiv_id: str = "") -> List[str]:
+    if arxiv_id:
+        url = f"https://export.arxiv.org/api/query?id_list={arxiv_id}"
+    else:
+        q = urllib.parse.quote(f'ti:"{norm(title)}"')
+        url = f"https://export.arxiv.org/api/query?search_query={q}&max_results=5"
+    body = fetch(url)
+    if not body:
+        return []
+    ns = {"a": "http://www.w3.org/2005/Atom"}
+    try:
+        root = ET.fromstring(body)
+    except ET.ParseError:
+        return []
+    return [re.sub(r"\s+", " ", e.findtext("a:title", "", ns)).strip() for e in root.findall("a:entry", ns)]
+
+
+def verify(entry: dict, fetch: Callable[[str], Optional[str]]) -> Tuple[str, str]:
+    """Return (status, detail). status: verified | doi_mismatch | doi_not_found | unverified."""
+    title = entry.get("title", "")
+    doi = entry.get("doi", "").strip()
+    doi = re.sub(r"^https?://(dx\.)?doi\.org/", "", doi, flags=re.I)
+    if doi:
+        found = crossref_doi(fetch, doi)
+        if found is None:
+            status = ("doi_not_found", f"DOI {doi} is not registered in Crossref")
+        elif similar(found, title) >= MATCH:
+            return "verified", f"crossref:{doi}"
+        else:
+            status = ("doi_mismatch", f"DOI {doi} belongs to '{found}'")
+        # the DOI is wrong, but the paper itself may still exist
+        for name, fn in (("openalex", openalex), ("dblp", dblp)):
+            if any(similar(t, title) >= MATCH for t in fn(fetch, title)):
+                return status[0], status[1] + f" (the title itself was found in {name})"
+        return status
+    blob = " ".join(entry.get(k, "") for k in ("eprint", "journal", "url", "note", "archiveprefix"))
+    m = ARXIV_ID_RE.search(blob) if "arxiv" in blob.lower() or entry.get("eprint") else None
+    if m and any(similar(t, title) >= MATCH for t in arxiv(fetch, arxiv_id=m.group(1))):
+        return "verified", f"arxiv:{m.group(1)}"
+    for name, fn in (("openalex", openalex), ("dblp", dblp), ("arxiv", arxiv)):
+        if any(similar(t, title) >= MATCH for t in fn(fetch, title)):
+            return "verified", name
+    return "unverified", "not found in Crossref, OpenAlex, DBLP or arXiv"
+
+
+def run(ctx: Context) -> List[Finding]:
+    proj = ctx.project
+    if proj is None:
+        return []
+    out: List[Finding] = []
+    keys = proj.cited_keys()
+    bibs = proj.bib_files()
+    entries = load_bibs(bibs)
+    if keys and not bibs and "thebibliography" not in proj.text:
+        return [Finding("citations", "warning", "Citations found but no .bib file.", file=proj.main.name)]
+    if bibs:
+        for k in keys:
+            if k not in entries:
+                out.append(Finding("citations", "error", f"\\cite{{{k}}} has no entry in the .bib file(s).",
+                                   file=proj.main.name, hint="Shows up as [?] in the PDF."))
+    cited = [entries[k] for k in keys if k in entries]
+    ctx.extras["references_cited"] = len(cited)
+    if not ctx.network:
+        return out
+    fetch = ctx.fetch or http_get
+    cache = Cache() if ctx.fetch is None else None
+    todo = []
+    for e in cited:
+        if not e.get("title") or e.get("ENTRYTYPE") in SKIP_TYPES:
+            continue
+        todo.append(e)
+
+    def work(e):
+        ck = "v1|" + (e.get("doi") or "") + "|" + norm(e.get("title", ""))
+        if cache is not None and (hit := cache.get(ck)) and hit[0] == "verified":
+            return e, tuple(hit)
+        try:
+            res = verify(e, fetch)
+        except (ConnectionError, ValueError) as exc:
+            res = ("error", str(exc))
+        if cache is not None and res[0] != "error":
+            cache.set(ck, list(res))
+        return e, res
+
+    stats = {"verified": 0, "unverified": 0, "doi_mismatch": 0, "doi_not_found": 0, "error": 0}
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        for e, (status, detail) in pool.map(work, todo):
+            stats[status] = stats.get(status, 0) + 1
+            where = e.get("_file")
+            if status == "unverified":
+                out.append(Finding("citations", "warning", f"Could not verify [{e['ID']}] '{e['title']}'",
+                                   file=where, hint="Check the title, or add a DOI/arXiv id. "
+                                   "Workshop papers and theses are often missing from databases."))
+            elif status in ("doi_mismatch", "doi_not_found"):
+                out.append(Finding("citations", "warning", f"[{e['ID']}] {detail}", file=where))
+    if stats["error"]:
+        out.append(Finding("citations", "info", f"{stats['error']} reference(s) skipped: network error.",
+                           hint="Re-run later, or use --offline."))
+    if cache is not None:
+        cache.save()
+    ctx.extras["citation_stats"] = stats
+    return out

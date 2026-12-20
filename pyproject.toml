@@ -1,0 +1,43 @@
+[build-system]
+requires = ["hatchling>=1.21"]
+build-backend = "hatchling.build"
+
+[project]
+name = "deskcheck"
+version = "0.1.0"
+description = "Find what gets your ML paper desk-rejected before reviewers do: page limit, required statements, anonymity leaks, hidden prompts, unverifiable references."
+readme = "README.md"
+license = "MIT"
+requires-python = ">=3.9"
+authors = [{ name = "deskcheck contributors" }]
+keywords = ["latex", "linter", "icml", "neurips", "peer-review", "citations", "anonymity", "desk-reject"]
+classifiers = [
+  "Programming Language :: Python :: 3",
+  "Environment :: Console",
+  "Intended Audience :: Science/Research",
+  "Topic :: Text Processing :: Markup :: LaTeX",
+]
+dependencies = ["pyyaml>=6.0", "pypdf>=4.0"]
+
+[project.optional-dependencies]
+dev = ["pytest>=7", "ruff>=0.5"]
+
+[project.scripts]
+deskcheck = "deskcheck.cli:main"
+
+[project.urls]
+Homepage = "https://github.com/OWNER/deskcheck"
+Issues = "https://github.com/OWNER/deskcheck/issues"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/deskcheck"]
+
+[tool.ruff]
+line-length = 120
+target-version = "py39"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B"]
