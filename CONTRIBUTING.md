@@ -2,7 +2,7 @@
 
 ## Add a venue (the most useful PR)
 
-1. Copy `src/deskcheck/rules/icml2027.yaml` to `src/deskcheck/rules/<venue><year>.yaml`.
+1. Run `deskcheck init-venue <venue><year>` from the repository root (for example, `deskcheck init-venue neurips2027`).
 2. Fill in page limit, required sections, style package, paper size and deadlines. **Every value needs a link
    to the official page it comes from** under `sources:`.
 3. Run `deskcheck your-paper/ --venue <venue><year>` on a real paper, and `pytest`.

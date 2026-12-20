@@ -3,9 +3,12 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import re
+import shlex
 import shutil
 import subprocess
 import sys
+from importlib import resources
 from pathlib import Path
 from typing import List, Optional
 
@@ -126,7 +129,65 @@ def render(report: Report, color: bool) -> str:
     return "\n".join(lines)
 
 
+def _venue_template(venue: str) -> str:
+    template = resources.files("deskcheck") / "rules" / "icml2027.yaml"
+    text = template.read_text(encoding="utf-8")
+    lines = [
+        f"# {venue} submission rules. TODO: replace every value and give the official source for each "
+        "(see CONTRIBUTING.md).",
+        f"id: {venue}",
+        f"name: {venue[:-4].upper()} {venue[-4:]}",
+    ]
+    # Keep the example rules and their explanatory comments intact.
+    section = ""
+    for line in text[text.index("sources:"):].splitlines():
+        if line and not line.startswith((" ", "#")):
+            section = line.partition(":")[0]
+            if section in {"page_limit", "paper_size", "style", "required_sections"}:
+                line += "  # TODO"
+        elif section == "sources":
+            line = re.sub(r"(: )https?://\S+", r'\1"TODO: official URL"', line)
+        elif section == "deadlines":
+            line = re.sub(r'^(\s+date: )"[^"]+"', r'\1"TODO"', line)
+        lines.append(line)
+    return "\n".join(lines) + "\n"
+
+
+def _init_venue(argv: List[str]) -> int:
+    parser = argparse.ArgumentParser(prog="deskcheck init-venue", description="Create a venue rules YAML file.")
+    parser.add_argument("id", help="venue and year, e.g. neurips2027")
+    parser.add_argument("--out", type=Path, metavar="DIR", help="output directory")
+    parser.add_argument("--force", action="store_true", help="overwrite existing rules")
+    args = parser.parse_args(argv)
+    if not re.fullmatch(r"[a-z][a-z0-9_]*\d{4}", args.id):
+        parser.error("invalid venue id: expected ^[a-z][a-z0-9_]*\\d{4}$ (e.g. neurips2027)")
+
+    rules = Path("src/deskcheck/rules")
+    directory = args.out or (rules if rules.is_dir() else Path("."))
+    path = directory / f"{args.id}.yaml"
+    content = _venue_template(args.id)
+    try:
+        directory.mkdir(parents=True, exist_ok=True)
+        with path.open("w" if args.force else "x", encoding="utf-8") as output:
+            output.write(content)
+    except FileExistsError:
+        print(f"{path} already exists. Use --force to overwrite.", file=sys.stderr)
+        return 1
+    except OSError as exc:
+        print(f"deskcheck init-venue: {exc}", file=sys.stderr)
+        return 1
+    print(f"Wrote {path}")
+    print("Fill in the TODOs, then run:")
+    print(f"  deskcheck paper/ --venue {shlex.quote(str(path))}")
+    print("  pytest")
+    return 0
+
+
 def main(argv: Optional[List[str]] = None) -> int:
+    if argv is None:
+        argv = sys.argv[1:]
+    if argv and argv[0] == "init-venue":
+        return _init_venue(argv[1:])
     args = build_parser().parse_args(argv)
     try:
         report = run(args)
