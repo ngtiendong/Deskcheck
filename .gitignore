@@ -9,3 +9,4 @@ build/
 *.log
 *.out
 *.synctex.gz
+scan-out/

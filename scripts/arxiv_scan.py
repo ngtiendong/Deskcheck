@@ -65,8 +65,9 @@ def source_titles(arxiv_id):
 def http_get_bytes(url):
     import urllib.request
 
-    from deskcheck.net import UA
-    with urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": UA}), timeout=60) as r:
+    from deskcheck.net import _SSL, UA
+    req = urllib.request.Request(url, headers={"User-Agent": UA})
+    with urllib.request.urlopen(req, timeout=60, context=_SSL) as r:
         data = r.read()
     try:
         return gzip.decompress(data)
