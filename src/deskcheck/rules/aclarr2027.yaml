@@ -1,0 +1,51 @@
+# ACL 2027 submission rules via ACL Rolling Review.
+# Every rule links to the page it comes from. Checked 2026-12-20.
+id: aclarr2027
+name: ACL 2027 (ARR)
+sources:
+  cfp: https://www.aclweb.org/portal/content/acl-2027-first-call-papers
+  arr_cfp: https://aclrollingreview.org/cfp
+  formatting: https://acl-org.github.io/ACLPUB/formatting.html
+  author_checklist: https://aclrollingreview.org/authorchecklist
+  style_files: https://github.com/acl-org/acl-style-files
+
+page_limit:
+  main_body: 8            # Long papers: up to 8 pages of content (arr_cfp)
+  short: 4                # Short papers: up to 4 pages of content (arr_cfp)
+  # End sections, unlimited references and appendices after references don't count (arr_cfp, formatting).
+  stop_headings: ["Limitations", "Ethical Considerations", "Ethics Statement",
+                  "Acknowledgments", "Acknowledgements", "References", "Appendix"]
+
+paper_size: a4            # A4 required, set by acl.sty (formatting, style_files)
+
+style:
+  package: acl                         # \usepackage[review]{acl} (style_files)
+  required_options: [review]           # Anonymous with line numbers (style_files)
+  forbidden_options: [final, preprint] # Both show authors, final is the default (style_files)
+
+required_sections:
+  - name: Limitations          # Required for long and short papers (cfp)
+    patterns: ["limitations"]  # Limitations heading (cfp)
+    severity: error            # "automatically rejected without review" (cfp)
+    source: cfp
+    before_references: true    # After conclusions and before references (cfp)
+
+anonymity:
+  forbid_acknowledgements: false  # Only AI-use disclosure in review (author_checklist)
+  # Anonymous repositories and publication links (author_checklist)
+  allowed_link_hosts: ["anonymous.4open.science", "openreview.net", "arxiv.org", "doi.org", "aclanthology.org"]
+
+deadlines:
+  - name: ARR submission deadline  # ACL 2027 via ARR (cfp)
+    date: "2027-01-04T23:59:00-12:00"  # AoE (cfp)
+
+notes:
+  - "Commitment deadline and notification are TBD."  # cfp
+  - "Conference in Kyoto, 2027-08-20 to 2027-08-22."  # cfp
+  - "Over-length submissions are desk rejected."  # arr_cfp
+  - "Place Limitations after conclusions and before references."  # cfp
+  - "Ethics is optional and excluded at the end. Ethical Considerations is the recommended title."  # arr_cfp
+  - "Place acknowledgments immediately before references. Include only AI-use disclosure, no people or grants."  # author_checklist
+  - "Omit names and affiliations. Cite your own work in the third person."  # author_checklist
+  - "Anonymize repository links. Do not use download-tracking links such as Dropbox."  # author_checklist
+  - "Prompt injections aimed at machine readers are grounds for desk rejection."  # arr_cfp

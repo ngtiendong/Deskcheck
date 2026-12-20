@@ -38,7 +38,12 @@ uvx deskcheck path/to/paper/    # 或者: pipx run deskcheck path/to/paper/
 
 ## 会议规则
 
-每个会议一个 YAML 文件，每条规则都附有官方来源链接。**欢迎提交 NeurIPS 2027、ICLR 2028、ACL ARR 的规则 PR！**
+| 会议 | 命令行选项 | 正文页数上限 |
+| --- | --- | --- |
+| [ICML 2027](src/deskcheck/rules/icml2027.yaml) | `--venue icml2027`（默认） | 8 页 |
+| [ACL 2027 (ARR)](src/deskcheck/rules/aclarr2027.yaml) | `--venue aclarr2027` | 长文 8 页，短文 4 页（加 `--short`） |
+
+每个会议一个 YAML 文件，每条规则都附有官方来源链接。**欢迎提交 NeurIPS 2027、ICLR 2028 的规则 PR！**
 
 ## 在 AI 编程助手中使用
 

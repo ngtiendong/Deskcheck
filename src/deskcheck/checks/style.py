@@ -19,19 +19,29 @@ def run(ctx: Context) -> List[Finding]:
         pkg = style["package"]
         pat = re.compile(r"\\usepackage\s*(\[([^\]]*)\])?\s*\{[^}]*\b" + re.escape(pkg) + r"\b[^}]*\}")
         m = pat.search(proj.text)
+        required = style.get("required_options", [])
+        options = f"[{','.join(required)}]" if required else ""
+        hint = f"Use \\usepackage{options}{{{pkg}}} for submission."
         if not m:
+            source = ctx.source("style_files") or ctx.source("author_instructions")
             out.append(Finding("style", "error", f"Style package '{pkg}' is not loaded.",
                                file=proj.main.name,
-                               hint=f"Use the official style files: {ctx.source('author_instructions')}"))
+                               hint=f"Use the official style files: {source}"))
         else:
             opts = [o.strip() for o in (m.group(2) or "").split(",") if o.strip()]
             f, ln = proj.locate(m.start())
-            for bad in style.get("forbidden_options", []):
-                if bad in opts:
+            forbidden = [opt for opt in style.get("forbidden_options", []) if opt in opts]
+            for bad in forbidden:
+                reason = "it is for camera-ready only" if bad == "accepted" else "it cannot be used for review"
+                out.append(Finding("style", "error",
+                                   f"\\usepackage[{bad}]{{{pkg}}} prints author names; {reason}.",
+                                   file=f, line=ln, hint=hint))
+            for option in required:
+                if option not in opts and not forbidden:
                     out.append(Finding("style", "error",
-                                       f"\\usepackage[{bad}]{{{pkg}}} prints author names; "
-                                       "it is for camera-ready only.",
-                                       file=f, line=ln, hint=f"Use \\usepackage{{{pkg}}} for submission."))
+                                       f"\\usepackage{{{pkg}}} without [{option}] builds the camera-ready version "
+                                       "(author names shown, no line numbers).",
+                                       file=f, line=ln, hint=hint))
         for m in re.finditer(r"\\documentclass\s*\[([^\]]*)\]", proj.text):
             if "a4paper" in m.group(1) and ctx.rules.get("paper_size") == "letter":
                 f, ln = proj.locate(m.start())
@@ -53,13 +63,19 @@ def run(ctx: Context) -> List[Finding]:
             f, ln = proj.locate(m.start())
             out.append(Finding("style", "warning", f"Changes \\{m.group(1)}, which the style file fixes.",
                                file=f, line=ln))
-    if ctx.pdf is not None and ctx.rules.get("paper_size") == "letter":
+    paper_size = ctx.rules.get("paper_size")
+    if ctx.pdf is not None and paper_size in ("letter", "a4"):
+        expected, label = (LETTER, "US letter") if paper_size == "letter" else (A4, "A4")
         sizes = PdfInfo(ctx.pdf).page_sizes_pt()
-        bad = [i + 1 for i, (w, h) in enumerate(sizes)
-               if abs(w - LETTER[0]) > 2 or abs(h - LETTER[1]) > 2]
-        if bad:
-            w, h = sizes[bad[0] - 1]
-            kind = "A4" if abs(w - A4[0]) < 2 and abs(h - A4[1]) < 2 else f"{w:.0f}x{h:.0f}pt"
-            out.append(Finding("style", "error", f"{len(bad)} page(s) are not US letter (page {bad[0]} is {kind}).",
+        wrong = [i + 1 for i, (w, h) in enumerate(sizes)
+                 if abs(w - expected[0]) > 2 or abs(h - expected[1]) > 2]
+        if wrong:
+            w, h = sizes[wrong[0] - 1]
+            kind = f"{w:.0f}x{h:.0f}pt"
+            for size, name in ((A4, "A4"), (LETTER, "US letter")):
+                if abs(w - size[0]) < 2 and abs(h - size[1]) < 2:
+                    kind = name
+            out.append(Finding("style", "error",
+                               f"{len(wrong)} page(s) are not {label} (page {wrong[0]} is {kind}).",
                                file=ctx.pdf.name))
     return out

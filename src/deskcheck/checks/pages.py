@@ -97,8 +97,10 @@ def run(ctx: Context) -> List[Finding]:
     if n is None:
         return [Finding("pages", "warning",
                         f"Could not find where the main body ends ({info.num_pages} pages total).",
-                        file=ctx.pdf.name, hint="Make sure References or the Impact Statement has a heading.")]
+                        file=ctx.pdf.name,
+                        hint=f"Use a standalone heading such as {' or '.join(stop_headings[:2])}.")]
     if n > limit:
         return [Finding("pages", "error", f"Main body is {n} pages; the limit is {limit}.", file=ctx.pdf.name,
-                        hint=f"Over-length papers are rejected without review. {ctx.source('author_instructions')}")]
+                        hint="Over-length papers are rejected without review. "
+                             f"{ctx.source('author_instructions') or ctx.source('arr_cfp')}")]
     return [Finding("pages", "info", f"Main body is {n}/{limit} pages.", file=ctx.pdf.name)]

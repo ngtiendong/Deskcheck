@@ -30,6 +30,7 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("path", nargs="?", default=".", help="LaTeX project folder, main .tex file, or a PDF")
     p.add_argument("--venue", default="icml2027",
                    help=f"venue rules id or a YAML file ({', '.join(available_venues())})")
+    p.add_argument("--short", action="store_true", help="use the venue's short-paper page limit")
     p.add_argument("--pdf", help="compiled PDF (default: <main>.pdf next to the main .tex)")
     p.add_argument("--compile", action="store_true", help="run latexmk first to build the PDF")
     p.add_argument("--offline", action="store_true", help="skip reference lookups (no network)")
@@ -55,6 +56,11 @@ def _compile(main: Path) -> Optional[Path]:
 
 def run(args) -> Report:
     rules = load_rules(args.venue)
+    if args.short:
+        limits = rules.get("page_limit", {})
+        if "short" not in limits:
+            raise SystemExit(f"Venue '{args.venue}' has no short-paper limit for --short.")
+        limits["main_body"] = limits["short"]
     path = Path(args.path)
     ctx = Context(rules=rules, network=not args.offline)
     if path.suffix.lower() == ".pdf":

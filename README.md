@@ -54,7 +54,7 @@ Point it at the folder that holds your `.tex` files. If `main.pdf` sits next to 
 page and metadata checks; otherwise pass `--pdf` or `--compile` (needs `latexmk`).
 
 ```text
-deskcheck [PATH] [--venue icml2027] [--pdf FILE] [--compile] [--offline]
+deskcheck [PATH] [--venue VENUE] [--short] [--pdf FILE] [--compile] [--offline]
           [--only pages,sections,...] [--format {text,json,github,sarif}] [--strict]
 ```
 
@@ -87,9 +87,13 @@ repos:
 
 ## Venues
 
-Rules live in one YAML file per venue, each rule with a link to its source:
-[`src/deskcheck/rules/icml2027.yaml`](src/deskcheck/rules/icml2027.yaml). Use your own with
-`--venue path/to/venue.yaml`. **PRs adding NeurIPS 2027, ICLR 2028 or ACL ARR are very welcome** — see
+| Venue | CLI options | Main body |
+| --- | --- | --- |
+| [ICML 2027](src/deskcheck/rules/icml2027.yaml) | `--venue icml2027` (default) | 8 pages |
+| [ACL 2027 (ARR)](src/deskcheck/rules/aclarr2027.yaml) | `--venue aclarr2027` | 8 pages for long papers, 4 with `--short` |
+
+Each venue's YAML file links to its sources. Use your own with `--venue path/to/venue.yaml`.
+**PRs adding NeurIPS 2027 or ICLR 2028 are very welcome** — see
 [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Use it from your AI coding agent
