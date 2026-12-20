@@ -55,3 +55,32 @@ def test_cli_good_paper_passes(good_dir, capsys):
 
 def test_venues_listed():
     assert "icml2027" in available_venues()
+
+
+def test_source_returning_html_is_skipped_not_fatal():
+    """DBLP sometimes answers a JSON query with an HTML page; the other sources must still be used."""
+    def fetch(url):
+        if "dblp.org" in url:
+            return "<html>busy</html>"
+        if "openalex.org" in url:
+            return json.dumps({"results": []})
+        if "arxiv.org" in url:
+            return ('<feed xmlns="http://www.w3.org/2005/Atom"><entry>'
+                    "<title>Attention Is All You Need</title></entry></feed>")
+        return None
+
+    assert verify({"title": "Attention Is All You Need"}, fetch) == ("verified", "arxiv")
+    status, detail = verify({"title": "Nothing Like This Exists Anywhere At All"}, fetch)
+    assert status == "unverified" and "dblp" in detail
+
+
+def test_all_sources_down_is_an_error_not_unverified():
+    def fetch(url):
+        raise ConnectionError("offline")
+
+    try:
+        verify({"title": "Attention Is All You Need"}, fetch)
+    except ConnectionError:
+        pass
+    else:
+        raise AssertionError("expected ConnectionError")

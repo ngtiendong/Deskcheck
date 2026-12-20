@@ -43,7 +43,22 @@ def similar(a: str, b: str) -> float:
 
 def _json(fetch, url):
     body = fetch(url)
-    return json.loads(body) if body else None
+    if not body:
+        return None
+    try:
+        return json.loads(body)
+    except ValueError:
+        # e.g. an HTML "busy" page served with a 2xx status
+        raise ValueError(f"{url.split('/')[2]} returned a non-JSON response") from None
+
+
+def _search(fn, fetch, title: str, down: List[str], name: str) -> List[str]:
+    """Run one title search; a source that is down or answers garbage is noted and skipped."""
+    try:
+        return fn(fetch, title)
+    except (ConnectionError, ValueError):
+        down.append(name)
+        return []
 
 
 def crossref_doi(fetch, doi: str) -> Optional[str]:
@@ -99,16 +114,21 @@ def verify(entry: dict, fetch: Callable[[str], Optional[str]]) -> Tuple[str, str
             status = ("doi_mismatch", f"DOI {doi} belongs to '{found}'")
         # the DOI is wrong, but the paper itself may still exist
         for name, fn in (("openalex", openalex), ("dblp", dblp)):
-            if any(similar(t, title) >= MATCH for t in fn(fetch, title)):
+            if any(similar(t, title) >= MATCH for t in _search(fn, fetch, title, [], name)):
                 return status[0], status[1] + f" (the title itself was found in {name})"
         return status
     blob = " ".join(entry.get(k, "") for k in ("eprint", "journal", "url", "note", "archiveprefix"))
     m = ARXIV_ID_RE.search(blob) if "arxiv" in blob.lower() or entry.get("eprint") else None
     if m and any(similar(t, title) >= MATCH for t in arxiv(fetch, arxiv_id=m.group(1))):
         return "verified", f"arxiv:{m.group(1)}"
+    down: List[str] = []
     for name, fn in (("openalex", openalex), ("dblp", dblp), ("arxiv", arxiv)):
-        if any(similar(t, title) >= MATCH for t in fn(fetch, title)):
+        if any(similar(t, title) >= MATCH for t in _search(fn, fetch, title, down, name)):
             return "verified", name
+    if len(down) == 3:
+        raise ConnectionError("OpenAlex, DBLP and arXiv are all unreachable")
+    if down:
+        return "unverified", f"not found; could not search {', '.join(down)} (unreachable)"
     return "unverified", "not found in Crossref, OpenAlex, DBLP or arXiv"
 
 

@@ -16,7 +16,10 @@ CASES = [
 
 bad = 0
 for entry, want in CASES:
-    got, detail = verify(entry, http_get)
+    try:
+        got, detail = verify(entry, http_get)
+    except (ConnectionError, ValueError) as exc:
+        got, detail = "error", str(exc)
     ok = got == want
     bad += not ok
     print(f"{'ok ' if ok else 'BAD'} {want:>13} <- {got:<13} {entry['title'][:60]} ({detail})")
