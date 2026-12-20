@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import json
 import os
+import ssl
 import time
 import urllib.error
 import urllib.parse
@@ -10,6 +11,19 @@ from pathlib import Path
 from typing import Optional
 
 from . import __version__
+
+
+def _ssl_context() -> ssl.SSLContext:
+    """Prefer certifi's CA bundle: python.org builds on macOS ship without system certificates."""
+    try:
+        import certifi
+
+        return ssl.create_default_context(cafile=certifi.where())
+    except ImportError:
+        return ssl.create_default_context()
+
+
+_SSL = _ssl_context()
 
 UA = f"deskcheck/{__version__} (https://pypi.org/project/deskcheck/)"
 
@@ -24,7 +38,7 @@ def http_get(url: str, timeout: float = 15.0, retries: int = 2) -> Optional[str]
     for attempt in range(retries + 1):
         try:
             req = urllib.request.Request(url, headers=headers)
-            with urllib.request.urlopen(req, timeout=timeout) as r:
+            with urllib.request.urlopen(req, timeout=timeout, context=_SSL) as r:
                 return r.read().decode("utf-8", errors="replace")
         except urllib.error.HTTPError as e:
             if e.code == 404:
