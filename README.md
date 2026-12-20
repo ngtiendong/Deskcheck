@@ -55,8 +55,11 @@ page and metadata checks; otherwise pass `--pdf` or `--compile` (needs `latexmk`
 
 ```text
 deskcheck [PATH] [--venue icml2027] [--pdf FILE] [--compile] [--offline]
-          [--only pages,sections,...] [--json] [--strict]
+          [--only pages,sections,...] [--format {text,json,github,sarif}] [--strict]
 ```
+
+Output defaults to plain text. Use `--format json` (or `--json`) for structured output,
+`--format github` for GitHub Actions annotations, or `--format sarif > results.sarif` for SARIF 2.1.0.
 
 Exit code is `1` if there is any error (`--strict`: any warning), so it works in CI and pre-commit.
 

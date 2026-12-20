@@ -22,4 +22,4 @@ runs:
     - shell: bash
       run: pip install "${{ github.action_path }}"
     - shell: bash
-      run: deskcheck "${{ inputs.path }}" --venue "${{ inputs.venue }}" ${{ inputs.args }}
+      run: deskcheck --format github "${{ inputs.path }}" --venue "${{ inputs.venue }}" ${{ inputs.args }}

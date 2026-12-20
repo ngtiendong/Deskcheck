@@ -31,7 +31,9 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--compile", action="store_true", help="run latexmk first to build the PDF")
     p.add_argument("--offline", action="store_true", help="skip reference lookups (no network)")
     p.add_argument("--only", help="comma-separated checks to run: " + ",".join(ALL))
-    p.add_argument("--json", action="store_true", help="machine-readable output")
+    p.add_argument("--format", choices=("text", "json", "github", "sarif"), default="text",
+                   help="output format (default: text)")
+    p.add_argument("--json", dest="format", action="store_const", const="json", help="alias for --format json")
     p.add_argument("--strict", action="store_true", help="exit 1 on warnings too")
     p.add_argument("--no-color", action="store_true")
     p.add_argument("--version", action="version", version=f"deskcheck {__version__}")
@@ -72,7 +74,31 @@ def run(args) -> Report:
         report.add(*ALL[name](ctx))
     report.extras.update(ctx.extras)
     report.extras["deadlines"] = upcoming(rules)
+    if args.format in ("github", "sarif"):
+        _set_output_paths(report, ctx)
     return report
+
+
+def _set_output_paths(report: Report, ctx: Context) -> None:
+    # Source lines use project-relative paths, but some checks give only a basename.
+    project = ctx.project
+    files = {}
+    if project:
+        files[project.main.name] = project.main
+        if any(f.file and f.file.endswith(".bib") for f in report.findings):
+            files.update({p.name: p for p in project.bib_files()})
+    if ctx.pdf:
+        files[ctx.pdf.name] = ctx.pdf
+    for finding in report.findings:
+        if not finding.file:
+            continue
+        path = files.get(finding.file)
+        if path is None:
+            path = (project.root if project else Path.cwd()) / finding.file
+        try:
+            finding.file = Path(os.path.relpath(path)).as_posix()
+        except ValueError:  # Different drives on Windows
+            finding.file = path.as_posix()
 
 
 def render(report: Report, color: bool) -> str:
@@ -107,7 +133,11 @@ def main(argv: Optional[List[str]] = None) -> int:
     except FileNotFoundError as e:
         print(f"deskcheck: {e}", file=sys.stderr)
         return 2
-    if args.json:
+    if args.format == "github":
+        print(report.to_github())
+    elif args.format == "sarif":
+        print(json.dumps(report.to_sarif(), indent=2, ensure_ascii=False))
+    elif args.format == "json":
         print(json.dumps(report.to_dict(), indent=2, ensure_ascii=False))
     else:
         color = sys.stdout.isatty() and not args.no_color and not os.environ.get("NO_COLOR")
