@@ -8,17 +8,19 @@
 
 [中文说明](README_zh.md)
 
+![deskcheck finding desk-reject problems in an example paper](docs/demo.gif)
+
 ICML 2027 added a mandatory **AI Disclosure Statement**, submission quotas and a **$20 fee that is not refunded
 if the paper is desk-rejected**. ICLR 2026 desk-rejected 779 papers, partly for references that don't exist.
 Most desk-reject reasons are mechanical. `deskcheck` checks them in seconds, locally:
 
 | Check | What it catches |
 |---|---|
-| `pages` | Main body over the limit (8 pages for ICML 2027), counted from the compiled PDF |
-| `sections` | Missing **Impact Statement** or **AI Disclosure Statement**, or placed after References |
+| `pages` | Main body over the limit (8 pages for ICML 2027 and ACL long papers), counted from the compiled PDF |
+| `sections` | Missing **Impact Statement** / **AI Disclosure Statement** (ICML) or **Limitations** (ACL), or placed after References |
 | `anonymity` | `\usepackage[accepted]`, author in PDF metadata, GitHub links, emails, acknowledgements, grant numbers, "our previous work" |
 | `hidden` | White / tiny / transparent text and prompt injection aimed at LLM reviewers, in the LaTeX source |
-| `style` | Wrong style file, A4 instead of US letter, `geometry`, changed margins, heavy `\vspace` squeezing |
+| `style` | Wrong style file, wrong paper size, camera-ready option (`[accepted]`, `[final]`), `geometry`, changed margins, heavy `\vspace` squeezing |
 | `citations` | `\cite` keys with no BibTeX entry; every cited reference looked up in Crossref, OpenAlex, DBLP and arXiv; DOIs that point to a different paper |
 
 It also prints how many days are left until the next deadline.
