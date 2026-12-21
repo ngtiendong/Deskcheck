@@ -1,4 +1,24 @@
 {
+  "aclarr2027:arr_cfp": {
+    "sha256": "a82233223840f8d4d854c9d2d4e2aa6533613cd6bb6b72c70b7ea9ba202fd06d",
+    "url": "https://aclrollingreview.org/cfp"
+  },
+  "aclarr2027:author_checklist": {
+    "sha256": "80fef29606f17cb50dcea1ea3212262fba89af75a5bd73eb4e422463dc12d052",
+    "url": "https://aclrollingreview.org/authorchecklist"
+  },
+  "aclarr2027:cfp": {
+    "sha256": "d5deaf864fe57b7a44ee7f1ac2054573f1d9e239c47e82a3bac87abf59cce04d",
+    "url": "https://www.aclweb.org/portal/content/acl-2027-first-call-papers"
+  },
+  "aclarr2027:formatting": {
+    "sha256": "b6fee34a7d2e143a6da7b0466b939d6154f79ffcc9fe32558b560a865fbac08a",
+    "url": "https://acl-org.github.io/ACLPUB/formatting.html"
+  },
+  "aclarr2027:style_files": {
+    "sha256": "a7d911fb31e99b626bfcaa9c94b30eeed3a26470a799d4401f35747a24466680",
+    "url": "https://github.com/acl-org/acl-style-files"
+  },
   "icml2027:author_instructions": {
     "sha256": "b6cc6afa242437ee91954163f29a9f1bb719a39372bf1d2b0ef242a233222c82",
     "url": "https://icml.cc/Conferences/2027/AuthorInstructions"
