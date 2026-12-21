@@ -21,7 +21,7 @@ Most desk-reject reasons are mechanical. `deskcheck` checks them in seconds, loc
 | `anonymity` | `\usepackage[accepted]`, author in PDF metadata, GitHub links, emails, acknowledgements, grant numbers, "our previous work" |
 | `hidden` | White / tiny / transparent text and prompt injection aimed at LLM reviewers, in the LaTeX source |
 | `style` | Wrong style file, wrong paper size, camera-ready option (`[accepted]`, `[final]`), `geometry`, changed margins, heavy `\vspace` squeezing |
-| `citations` | `\cite` keys with no BibTeX entry; every cited reference looked up in Crossref, OpenAlex, DBLP and arXiv; DOIs that point to a different paper |
+| `citations` | `\cite` keys with no BibTeX entry; every cited reference looked up in Crossref, DataCite, OpenAlex, DBLP and arXiv; DOIs that point to a different paper |
 
 It also prints how many days are left until the next deadline.
 

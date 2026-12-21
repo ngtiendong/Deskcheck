@@ -84,3 +84,15 @@ def test_all_sources_down_is_an_error_not_unverified():
         pass
     else:
         raise AssertionError("expected ConnectionError")
+
+
+def test_arxiv_doi_is_checked_in_datacite():
+    def fetch(url):
+        if "api.datacite.org/dois/10.48550/arXiv.1706.03762" in url:
+            return json.dumps({"data": {"attributes": {"titles": [{"title": "Attention Is All You Need"}]}}})
+        return None  # Crossref and everything else: 404
+
+    assert verify({"title": "Attention Is All You Need", "doi": "10.48550/arXiv.1706.03762"}, fetch) == (
+        "verified", "datacite:10.48550/arXiv.1706.03762")
+    status, detail = verify({"title": "Attention Is All You Need", "doi": "10.48550/arXiv.0000.00000"}, fetch)
+    assert status == "doi_not_found" and "Crossref or DataCite" in detail

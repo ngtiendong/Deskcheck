@@ -69,6 +69,15 @@ def crossref_doi(fetch, doi: str) -> Optional[str]:
     return titles[0] if titles else ""
 
 
+def datacite_doi(fetch, doi: str) -> Optional[str]:
+    """arXiv (10.48550), Zenodo and many dataset DOIs are registered with DataCite, not Crossref."""
+    data = _json(fetch, "https://api.datacite.org/dois/" + urllib.parse.quote(doi, safe="/"))
+    if not data:
+        return None
+    titles = (data.get("data") or {}).get("attributes", {}).get("titles") or []
+    return titles[0].get("title", "") if titles else ""
+
+
 def openalex(fetch, title: str) -> List[str]:
     q = urllib.parse.quote(norm(title))
     data = _json(fetch, f"https://api.openalex.org/works?search={q}&per-page=5&select=title,doi")
@@ -106,10 +115,17 @@ def verify(entry: dict, fetch: Callable[[str], Optional[str]]) -> Tuple[str, str
     doi = re.sub(r"^https?://(dx\.)?doi\.org/", "", doi, flags=re.I)
     if doi:
         found = crossref_doi(fetch, doi)
+        registry = "Crossref"
         if found is None:
-            status = ("doi_not_found", f"DOI {doi} is not registered in Crossref")
+            try:
+                found = datacite_doi(fetch, doi)
+                registry = "DataCite"
+            except (ConnectionError, ValueError):
+                found = None
+        if found is None:
+            status = ("doi_not_found", f"DOI {doi} is not registered in Crossref or DataCite")
         elif similar(found, title) >= MATCH:
-            return "verified", f"crossref:{doi}"
+            return "verified", f"{registry.lower()}:{doi}"
         else:
             status = ("doi_mismatch", f"DOI {doi} belongs to '{found}'")
         # the DOI is wrong, but the paper itself may still exist
