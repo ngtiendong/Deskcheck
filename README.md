@@ -8,7 +8,7 @@
 
 [中文说明](README_zh.md)
 
-![deskcheck finding desk-reject problems in an example paper](docs/demo.gif)
+![deskcheck finding desk-reject problems in an example paper](https://raw.githubusercontent.com/ngtiendong/Deskcheck/main/docs/demo.gif)
 
 ICML 2027 added a mandatory **AI Disclosure Statement**, submission quotas and a **$20 fee that is not refunded
 if the paper is desk-rejected**. ICLR 2026 desk-rejected 779 papers, partly for references that don't exist.
@@ -122,7 +122,6 @@ MIT
 
 ## Support
 
-If deskcheck saved your submission, you can buy the maintainer a coffee:
-
-<!-- TODO(Đồng): replace REPLACE_ME with your Buy Me a Coffee username, and fill in .github/FUNDING.yml -->
-[![Buy Me a Coffee](https://img.shields.io/badge/Buy%20me%20a%20coffee-support-FFDD00?logo=buymeacoffee&logoColor=black)](https://www.buymeacoffee.com/REPLACE_ME)
+If deskcheck saved your submission, you can support the maintainer through the **Sponsor** button at the top
+of the [GitHub repository](https://github.com/ngtiendong/Deskcheck).
+<!-- TODO(Đồng): the button appears once a username is filled in .github/FUNDING.yml (e.g. ko_fi: yourname) -->
