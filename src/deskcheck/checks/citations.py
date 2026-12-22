@@ -1,5 +1,5 @@
 """Reference checks: undefined keys, and every cited reference looked up in
-Crossref, OpenAlex, DBLP and arXiv. A miss is reported as "could not verify",
+Crossref, DataCite, OpenAlex, DBLP and arXiv. A miss is reported as "could not verify",
 never as fake: databases miss workshop papers, theses and non-English titles."""
 from __future__ import annotations
 
@@ -15,7 +15,7 @@ from typing import Callable, List, Optional, Tuple
 from ..bib import load_bibs
 from ..context import Context
 from ..findings import Finding
-from ..net import Cache, http_get
+from ..net import Cache, RateLimited, http_get
 
 MATCH = 0.90
 ARXIV_ID_RE = re.compile(r"(\d{4}\.\d{4,5})(v\d+)?")
@@ -78,6 +78,13 @@ def datacite_doi(fetch, doi: str) -> Optional[str]:
     return titles[0].get("title", "") if titles else ""
 
 
+def crossref(fetch, title: str) -> List[str]:
+    q = urllib.parse.quote(title, safe="")
+    data = _json(fetch, f"https://api.crossref.org/works?query.bibliographic={q}&rows=5&select=title")
+    items = (data or {}).get("message", {}).get("items", [])
+    return [item["title"][0] for item in items if item.get("title")]
+
+
 def openalex(fetch, title: str) -> List[str]:
     q = urllib.parse.quote(norm(title))
     data = _json(fetch, f"https://api.openalex.org/works?search={q}&per-page=5&select=title,doi")
@@ -108,10 +115,32 @@ def arxiv(fetch, title: str = "", arxiv_id: str = "") -> List[str]:
     return [re.sub(r"\s+", " ", e.findtext("a:title", "", ns)).strip() for e in root.findall("a:entry", ns)]
 
 
+class LookupTracker:
+    """Remember OpenAlex limits even if a subsequent search succeeds."""
+
+    def __init__(self, fetch):
+        self.fetch = fetch
+        self.openalex_limit = None
+
+    def __call__(self, url):
+        try:
+            return self.fetch(url)
+        except RateLimited as exc:
+            if urllib.parse.urlsplit(url).hostname == "api.openalex.org":
+                self.openalex_limit = str(exc)
+            raise
+
+
+def _concept_match(a, b):
+    short, long = sorted((norm(a), norm(b)), key=len)
+    return bool(short) and f" {short} " in f" {long} "
+
+
 def verify(entry: dict, fetch: Callable[[str], Optional[str]]) -> Tuple[str, str]:
     """Return (status, detail). status: verified | doi_mismatch | doi_not_found | unverified."""
     title = entry.get("title", "")
-    doi = entry.get("doi", "").strip()
+    sources = (("crossref", crossref), ("openalex", openalex), ("dblp", dblp))
+    doi = entry.get("doi", "").replace(r"\_", "_").replace(r"\&", "&").replace("{", "").replace("}", "").strip()
     doi = re.sub(r"^https?://(dx\.)?doi\.org/", "", doi, flags=re.I)
     if doi:
         found = crossref_doi(fetch, doi)
@@ -124,12 +153,12 @@ def verify(entry: dict, fetch: Callable[[str], Optional[str]]) -> Tuple[str, str
                 found = None
         if found is None:
             status = ("doi_not_found", f"DOI {doi} is not registered in Crossref or DataCite")
-        elif similar(found, title) >= MATCH:
+        elif similar(found, title) >= MATCH or (registry == "DataCite" and _concept_match(found, title)):
             return "verified", f"{registry.lower()}:{doi}"
         else:
             status = ("doi_mismatch", f"DOI {doi} belongs to '{found}'")
         # the DOI is wrong, but the paper itself may still exist
-        for name, fn in (("openalex", openalex), ("dblp", dblp)):
+        for name, fn in sources:
             if any(similar(t, title) >= MATCH for t in _search(fn, fetch, title, [], name)):
                 return status[0], status[1] + f" (the title itself was found in {name})"
         return status
@@ -138,11 +167,12 @@ def verify(entry: dict, fetch: Callable[[str], Optional[str]]) -> Tuple[str, str
     if m and any(similar(t, title) >= MATCH for t in arxiv(fetch, arxiv_id=m.group(1))):
         return "verified", f"arxiv:{m.group(1)}"
     down: List[str] = []
-    for name, fn in (("openalex", openalex), ("dblp", dblp), ("arxiv", arxiv)):
+    sources += (("arxiv", arxiv),)
+    for name, fn in sources:
         if any(similar(t, title) >= MATCH for t in _search(fn, fetch, title, down, name)):
             return "verified", name
-    if len(down) == 3:
-        raise ConnectionError("OpenAlex, DBLP and arXiv are all unreachable")
+    if len(down) == len(sources):
+        raise ConnectionError(f"{', '.join(down)} are all unreachable")
     if down:
         return "unverified", f"not found; could not search {', '.join(down)} (unreachable)"
     return "unverified", "not found in Crossref, OpenAlex, DBLP or arXiv"
@@ -167,7 +197,7 @@ def run(ctx: Context) -> List[Finding]:
     ctx.extras["references_cited"] = len(cited)
     if not ctx.network:
         return out
-    fetch = ctx.fetch or http_get
+    fetch = LookupTracker(ctx.fetch or http_get)
     cache = Cache() if ctx.fetch is None else None
     todo = []
     for e in cited:
@@ -198,6 +228,13 @@ def run(ctx: Context) -> List[Finding]:
                                    "Workshop papers and theses are often missing from databases."))
             elif status in ("doi_mismatch", "doi_not_found"):
                 out.append(Finding("citations", "warning", f"[{e['ID']}] {detail}", file=where))
+    if fetch.openalex_limit is not None:
+        out.append(Finding(
+            "citations", "info",
+            "OpenAlex's free daily lookup budget for your network is used up, "
+            "so some references were only checked in Crossref and arXiv.",
+            hint="Set DESKCHECK_OPENALEX_KEY (free key: https://openalex.org/settings/api) or re-run tomorrow.",
+        ))
     if stats["error"]:
         out.append(Finding("citations", "info", f"{stats['error']} reference(s) skipped: network error.",
                            hint="Re-run later, or use --offline."))

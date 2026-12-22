@@ -83,9 +83,11 @@ repos:
   reference that can't be found is a prompt to double-check, not an accusation.
 - **Hidden text is checked in the LaTeX source only, not in PDFs.** Venues watermark reviewer PDFs with hidden
   prompts of their own; deskcheck will not become a watermark stripper.
-- **Local first.** Only reference titles/DOIs leave your machine (to Crossref, OpenAlex, DBLP, arXiv). Use
-  `--offline` to send nothing. Results are cached in `~/.cache/deskcheck`. Set `DESKCHECK_MAILTO` to join
-  Crossref's polite pool.
+- **Local first.** Reference checks send titles, DOIs or arXiv IDs to Crossref, DataCite, OpenAlex, DBLP
+  and arXiv. Use `--offline` to send nothing. Results are cached in `~/.cache/deskcheck`.
+  Optional `DESKCHECK_MAILTO` sends your email to Crossref (for its polite pool) and OpenAlex.
+  Set `DESKCHECK_OPENALEX_KEY` (or `OPENALEX_API_KEY`) to use a [free OpenAlex API key](https://openalex.org/settings/api).
+  Only OpenAlex receives the key.
 
 ## Venues
 

@@ -21,7 +21,7 @@ import xml.etree.ElementTree as ET
 from pathlib import Path
 
 from deskcheck.bib import parse_bib
-from deskcheck.checks.citations import verify
+from deskcheck.checks.citations import SKIP_TYPES, LookupTracker, verify
 from deskcheck.net import http_get
 
 ATOM = {"a": "http://www.w3.org/2005/Atom"}
@@ -54,11 +54,19 @@ def source_titles(arxiv_id):
         return []
     for name, text in members:
         if name.endswith(".bib"):
-            titles += [e for e in parse_bib(text).values() if e.get("title")]
+            titles += [e for e in parse_bib(text).values()
+                       if e.get("title") and e.get("ENTRYTYPE") not in SKIP_TYPES]
     if not titles:
         for name, text in members:
             if name.endswith(".bbl"):
-                titles += [{"title": t.strip(), "ID": "bbl"} for t in BBL_TITLE.findall(text)[1::2]]
+                blocks = BBL_TITLE.findall(text)
+                # Explicit title fields can occur in either newblock position.
+                for i, block in enumerate(blocks):
+                    if r"\bibinfo{title}" not in block and (i % 2 == 0 or r"\bibinfo{title}" in blocks[i - 1]):
+                        continue
+                    title = re.sub(r"\\bibinfo\{title\}\{(.*)\}", r"\1", block.strip(), flags=re.S).strip()
+                    if "\\" not in title and len(title.split()) >= 3:
+                        titles.append({"title": title, "ID": "bbl"})
     return titles
 
 
@@ -84,6 +92,7 @@ def main():
     out = Path(args.out)
     out.mkdir(exist_ok=True)
     stats, unverified, papers = {}, [], 0
+    fetch = LookupTracker(http_get)
     for aid in recent_ids(args.n):
         try:
             refs = source_titles(aid)
@@ -95,16 +104,19 @@ def main():
         papers += 1
         for e in random.sample(refs, min(args.per_paper, len(refs))):
             try:
-                status, detail = verify(e, http_get)
-            except ConnectionError:
+                status, detail = verify(e, fetch)
+            except (ConnectionError, ValueError):
                 status, detail = "error", ""
+            # DBLP sits behind a bot check, so only a missing Crossref/OpenAlex/arXiv search makes a result incomplete
+            if status == "unverified" and re.search(r"could not search .*(crossref|openalex|arxiv)", detail):
+                status = "incomplete"
             stats[status] = stats.get(status, 0) + 1
-            if status != "verified" and status != "error":
+            if status not in ("verified", "error", "incomplete"):
                 unverified.append({"arxiv_id": aid, "key": e.get("ID"), "title": e["title"], "status": status,
                                    "detail": detail, "manual_verdict": ""})
         print(aid, stats)
         time.sleep(3)
-    total = sum(v for k, v in stats.items() if k != "error")
+    total = sum(v for k, v in stats.items() if k not in ("error", "incomplete"))
     summary = {"papers": papers, "references_checked": total, **stats,
                "unverified_rate": round((total - stats.get("verified", 0)) / total, 4) if total else None}
     (out / "summary.json").write_text(json.dumps(summary, indent=2))
@@ -113,6 +125,8 @@ def main():
         w.writeheader()
         w.writerows(random.sample(unverified, min(50, len(unverified))))
     print(json.dumps(summary, indent=2))
+    if fetch.openalex_limit is not None:
+        print(f"OpenAlex X-RateLimit reached: {fetch.openalex_limit}")
 
 
 if __name__ == "__main__":

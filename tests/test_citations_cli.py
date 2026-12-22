@@ -96,3 +96,44 @@ def test_arxiv_doi_is_checked_in_datacite():
         "verified", "datacite:10.48550/arXiv.1706.03762")
     status, detail = verify({"title": "Attention Is All You Need", "doi": "10.48550/arXiv.0000.00000"}, fetch)
     assert status == "doi_not_found" and "Crossref or DataCite" in detail
+
+
+def test_crossref_title_first():
+    def fetch(url):
+        assert url == "https://api.crossref.org/works?query.bibliographic=One%20%26%20Two&rows=5&select=title"
+        return json.dumps({"message": {"items": [{}, {"title": ["One & Two"]}]}})
+
+    assert verify({"title": "One & Two"}, fetch) == ("verified", "crossref")
+
+
+def test_latex_doi(fake_web):
+    web = fake_web(dois={"10.1162/dint_a_00282": "A paper"})
+    assert verify({"title": "A paper", "doi": r" {10.1162/dint\_a\_00282} "}, web)[0] == "verified"
+
+
+def test_concept_doi():
+    def fetch(url):
+        if "api.datacite.org" in url:
+            titles = [{"title": "rdkit/rdkit: 2026_09_3 (Q3 2026) Release"}]
+            return json.dumps({"data": {"attributes": {"titles": titles}}})
+        return None
+
+    assert verify({"title": "RDKit", "doi": "10.5281/zenodo.1"}, fetch)[0] == "verified"
+    assert verify({"title": "Kit", "doi": "10.5281/zenodo.1"}, fetch)[0] == "doi_mismatch"
+
+
+def test_openalex_limit_reported_after_fallback(good_dir):
+    from deskcheck.net import RateLimited
+
+    def fetch(url):
+        if "openalex" in url:
+            raise RateLimited("api.openalex.org: retry in 600s")
+        if "dblp" in url:
+            return json.dumps({"result": {"hits": {"hit": [{"info": {"title": "Attention Is All You Need"}}]}}})
+        return None
+
+    ctx = Context(rules=load_rules("icml2027"), project=load_project(good_dir), network=True, fetch=fetch)
+    finding, = citations.run(ctx)
+    assert finding.severity == "info" and "OpenAlex" in finding.message
+    assert "DESKCHECK_OPENALEX_KEY" in finding.hint
+    assert ctx.extras["citation_stats"]["verified"] == 1
