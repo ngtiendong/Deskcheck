@@ -18,8 +18,10 @@ the LaTeX snippet. We aim to fix false positives within a day during deadline we
 ```bash
 pip install -e ".[dev]"
 pytest -q          # offline, ~1s
-ruff check src tests
+ruff check src tests scripts
 python scripts/live_smoke.py   # hits the real APIs
 ```
+
+Run `python scripts/build_site.py` and open `site/index.html` to preview the documentation locally.
 
 Wording rule: a reference that can't be found is "could not verify", never "fake" or "hallucinated".

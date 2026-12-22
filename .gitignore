@@ -11,3 +11,4 @@ build/
 *.synctex.gz
 scan-out/
 launch/
+site/

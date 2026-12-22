@@ -1,5 +1,7 @@
 # deskcheck
 
+[Documentation and submission checklists](https://ngtiendong.github.io/Deskcheck/)
+
 **Find what gets your ML paper desk-rejected before reviewers do.**
 
 [![CI](https://github.com/ngtiendong/Deskcheck/actions/workflows/ci.yml/badge.svg)](https://github.com/ngtiendong/Deskcheck/actions/workflows/ci.yml)

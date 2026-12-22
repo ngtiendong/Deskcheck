@@ -1,0 +1,143 @@
+import json
+import re
+import shutil
+import subprocess
+import sys
+import xml.etree.ElementTree as ET
+from datetime import date
+from html import unescape
+from html.parser import HTMLParser
+from pathlib import Path
+from urllib.parse import urljoin, urlsplit
+
+import pytest
+
+from deskcheck.rules import load_rules
+
+ROOT = Path(__file__).resolve().parents[1]
+BASE = "https://ngtiendong.github.io/Deskcheck/"
+IMAGE = "https://raw.githubusercontent.com/ngtiendong/Deskcheck/main/docs/social-preview.png"
+ICML = "icml-2027-checklist.html"
+ACL = "acl-2027-arr-checklist.html"
+AI = "icml-2027-ai-disclosure-statement.html"
+REFS = "check-latex-references.html"
+FILES = {"index.html", ICML, ACL, AI, REFS, "faq.html", "404.html"}
+
+
+class Document(HTMLParser):
+    def __init__(self, html):
+        super().__init__()
+        self.tags = []
+        self.links = []
+        self.meta = {}
+        self.feed(html)
+        self.close()
+
+    def handle_starttag(self, tag, attrs):
+        self.tags.append(tag)
+        attrs = dict(attrs)
+        if "href" in attrs:
+            self.links.append(attrs["href"])
+        if tag == "meta" and "content" in attrs:
+            self.meta[attrs.get("name") or attrs.get("property")] = attrs["content"]
+
+
+@pytest.fixture
+def site(tmp_path):
+    subprocess.run([sys.executable, ROOT / "scripts/build_site.py", "--out", tmp_path], check=True)
+    return tmp_path
+
+
+def test_pages_and_sitemap(site):
+    assert FILES <= {path.name for path in site.glob("*.html")}
+    assert len(list(site.glob("*.css"))) == 1
+    titles = set()
+    descriptions = set()
+    expected = {}
+    for path in site.glob("*.html"):
+        html = path.read_text(encoding="utf-8")
+        doc = Document(html)
+        assert doc.tags.count("h1") == doc.tags.count("title") == 1
+        title = unescape(re.search(r"<title>(.+?)</title>", html)[1])
+        assert 0 < len(title) <= 60 and title not in titles
+        titles.add(title)
+        description = doc.meta["description"]
+        assert 0 < len(description) <= 155 and description not in descriptions
+        descriptions.add(description)
+        url = BASE if path.name == "index.html" else BASE + path.name
+        assert f'<link rel="canonical" href="{url}">' in html
+        assert doc.meta["og:url"] == url
+        assert doc.meta["og:image"] == doc.meta["twitter:image"] == IMAGE
+        assert doc.meta["twitter:card"] == "summary_large_image"
+        checked = re.search(r"Last checked: (\d{4}-\d\d-\d\d)", html)[1]
+        expected[url] = date.fromisoformat(checked).isoformat()
+        assert "<code>uvx deskcheck paper/</code>" in html
+        assert ("deskcheck is an independent open-source tool, not affiliated with ICML, ACL, "
+                "ACL Rolling Review or OpenReview.") in html.split("<footer>")[1]
+        text = unescape(html).lower()
+        assert not re.search(r"\b(fake|hallucinated)\b", re.sub(r'never ["“]fake["”]', "", text))
+        for href in doc.links:
+            target = urljoin(url, href)
+            if urlsplit(target).netloc == urlsplit(BASE).netloc:
+                assert target.startswith(BASE)
+                filename = urlsplit(target[len(BASE):]).path or "index.html"
+                assert (site / filename).is_file(), (path.name, href)
+
+    sitemap = ET.parse(site / "sitemap.xml")
+    assert {u.findtext("{*}loc"): u.findtext("{*}lastmod") for u in sitemap.getroot()} == expected
+    assert f"Sitemap: {BASE}sitemap.xml" in (site / "robots.txt").read_text()
+
+
+def test_checklists(site):
+    for venue, filename in [("icml2027", ICML), ("aclarr2027", ACL)]:
+        rules = load_rules(venue)
+        page = unescape((site / filename).read_text(encoding="utf-8"))
+        assert f'{rules["page_limit"]["main_body"]} pages' in page
+        for url in rules["sources"].values():
+            assert f'href="{url}"' in page
+        for item in rules["page_limit"]["stop_headings"] + rules["notes"]:
+            assert item in page
+        for deadline in rules["deadlines"]:
+            assert deadline["name"] in page and deadline["date"][:10] in page
+        if filename == ICML:
+            assert "8 pages" in page
+            assert "https://icml.cc/Conferences/2027/AuthorInstructions" in page
+            assert "[accepted]" in page and "US letter" in page
+        else:
+            assert r"\usepackage[review]{acl}" in page
+            assert "Limitations" in page and "--short" in page and "4 pages" in page
+
+
+def test_guides_and_schema(site):
+    ai = (site / AI).read_text(encoding="utf-8")
+    for key in ("genai_policy", "author_instructions"):
+        assert load_rules("icml2027")["sources"][key] in ai
+    assert r"\section*{AI Disclosure Statement}" in ai
+    faq = (site / "faq.html").read_text(encoding="utf-8")
+    assert "<code>--venue &lt;id&gt;</code>" in faq
+    assert 'href="https://github.com/ngtiendong/Deskcheck/blob/main/CONTRIBUTING.md"' in faq
+    home = (site / "index.html").read_text(encoding="utf-8")
+    schema = re.search(r'<script type="application/ld\+json">(.*?)</script>', home, re.S)[1]
+    data = json.loads(schema)
+    assert data["@type"] == "SoftwareApplication" and data["offers"]["price"] == 0
+    assert data["url"] == BASE and data["downloadUrl"] == "https://pypi.org/project/deskcheck/"
+    assert data["operatingSystem"] == "macOS, Linux, Windows"
+    assert data["applicationCategory"] == "DeveloperApplication"
+    assert not {"rating", "review", "reviews", "aggregateRating"} & data.keys()
+
+
+def test_build_uses_updated_rules(tmp_path):
+    script = tmp_path / "scripts/build_site.py"
+    script.parent.mkdir()
+    shutil.copyfile(ROOT / "scripts/build_site.py", script)
+    rules = tmp_path / "src/deskcheck/rules"
+    shutil.copytree(ROOT / "src/deskcheck/rules", rules)
+    (tmp_path / "docs").mkdir()
+    for name in ("FAQ.md", "site.css", "manuscript.svg"):
+        shutil.copyfile(ROOT / "docs" / name, tmp_path / "docs" / name)
+    path = rules / "icml2027.yaml"
+    text = re.sub(r"Checked [\d-]+", "Checked 2027-01-01", path.read_text(encoding="utf-8"))
+    path.write_text(text.replace("main_body: 8", "main_body: 11"), encoding="utf-8")
+    subprocess.run([sys.executable, script], cwd=tmp_path, check=True)
+    page = (tmp_path / "site" / ICML).read_text(encoding="utf-8")
+    assert "11 pages" in page and "Last checked: 2027-01-01" in page

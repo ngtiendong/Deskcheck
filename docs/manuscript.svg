@@ -1,0 +1,22 @@
+<svg viewBox="0 0 270 245" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <pattern id="dots" width="12" height="12" patternUnits="userSpaceOnUse">
+      <circle cx="2" cy="2" r="1.2" fill="currentColor" opacity=".23"/>
+    </pattern>
+  </defs>
+  <rect x="8" y="16" width="252" height="216" fill="url(#dots)"/>
+  <g stroke="#173732" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round">
+    <path fill="#74c3a9" d="M77 26h134v185H77z" transform="rotate(12 144 118)"/>
+    <g transform="rotate(-9 123 119)">
+      <path fill="#fffdf4" d="M50 24h113l31 31v157H50z"/>
+      <path fill="#ffae70" d="M163 24v31h31z"/>
+      <path stroke-width="6" d="M70 52h68"/>
+      <path d="M70 66h41m-41 16h103M70 92h103m-103 10h72"/>
+      <path fill="#b3e3d0" d="M70 119h45v36H70z"/>
+      <path d="M77 145l10-11 7 5 12-12m21-6h46m-46 11h46m-46 11h32m-89 28h42m-42 10h42m-42 10h29"/>
+    </g>
+    <circle cx="188" cy="175" r="41" fill="#ffae70"/>
+    <path d="M168 174l13 13 26-28" fill="none" stroke-width="8"/>
+  </g>
+  <path stroke="currentColor" stroke-width="3" stroke-linecap="round" d="M20 65h14m-7-7v14m204-45h20m-10-10v20"/>
+</svg>
