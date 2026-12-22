@@ -1,0 +1,30 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><style>
+html,body{margin:0;width:1280px;height:640px;background:#11131a;font-family:-apple-system,"SF Pro Display","Helvetica Neue",sans-serif;color:#e6e8ef}
+.wrap{display:flex;height:100%;}
+.left{width:470px;padding:64px 40px 56px 64px;display:flex;flex-direction:column;justify-content:space-between}
+h1{font-size:64px;margin:0;letter-spacing:-1.5px;font-weight:750}
+h1 span{color:#7aa2ff}
+p.tag{font-size:28px;line-height:1.3;margin:18px 0 0;color:#c9cdda}
+.venues{font-size:20px;color:#9aa1b5;line-height:1.6}
+.venues b{color:#e6e8ef;font-weight:600}
+.cmd{font-family:"SF Mono",Menlo,monospace;font-size:22px;background:#1d2130;border:1px solid #2c3247;border-radius:10px;padding:12px 16px;color:#a6e3a1}
+.right{flex:1;margin:44px 44px 44px 0;background:#1a1d29;border:1px solid #2c3247;border-radius:16px;padding:26px 28px;font-family:"SF Mono",Menlo,monospace;font-size:16px;line-height:2.05;white-space:nowrap;overflow:hidden}
+.e{color:#f38ba8}.w{color:#f9e2af}.d{color:#7f849c}.h{color:#e6e8ef;font-weight:600}
+</style></head><body><div class="wrap">
+<div class="left"><div><h1>desk<span>check</span></h1>
+<p class="tag">Find what gets your paper desk-rejected before reviewers do.</p></div>
+<div class="venues"><b>ICML 2027</b> · <b>ACL 2027 (ARR)</b><br>page limit · required sections · anonymity<br>hidden prompts · unverifiable references</div>
+<div class="cmd">$ uvx deskcheck paper/</div></div>
+<div class="right">
+<div class="h">deskcheck 0.1.1 · ICML 2027</div><br>
+<div class="e">✗ [anonymity] Link to a public code repository</div>
+<div class="e">✗ [hidden] Text may be invisible in the PDF: '\color{white}…'</div>
+<div class="e">✗ [sections] Missing: AI Disclosure Statement</div>
+<div class="e">✗ [style] \usepackage[accepted]{icml2027} prints author names</div>
+<div class="e">✗ [style] Document class uses a4paper; venue requires letter</div>
+<div class="e">✗ [citations] \cite{missingkey2024} has no .bib entry</div>
+<div class="w">! [anonymity] 'in our previous work' may reveal authorship</div>
+<div class="w">! [citations] DOI belongs to a different paper</div>
+<div class="w">! [style] geometry changes page margins</div><br>
+<div class="d">Next deadline: ICML full paper, 2027-01-22 AoE</div><div class="h">6 error(s), 3 warning(s)</div>
+</div></div></body></html>
