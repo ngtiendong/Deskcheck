@@ -13,6 +13,11 @@ CITE_RE = re.compile(r"\\(?:no)?cite[a-zA-Z]*\*?\s*(?:\[[^\]]*\]\s*){0,2}\{([^}]
 BIB_RE = re.compile(r"\\(?:bibliography|addbibresource)\s*(?:\[[^\]]*\])?\s*\{([^}]+)\}")
 
 
+def find_package(text: str, pkg: str) -> Optional[re.Match[str]]:
+    pat = re.compile(r"\\usepackage\s*(\[([^\]]*)\])?\s*\{[^}]*\b" + re.escape(pkg) + r"\b[^}]*\}")
+    return pat.search(text)
+
+
 @dataclass
 class Line:
     text: str          # comment-stripped text

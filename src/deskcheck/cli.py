@@ -16,9 +16,9 @@ from . import __version__
 from .checks import ALL
 from .context import Context
 from .deadlines import upcoming
-from .findings import Report
+from .findings import Finding, Report
 from .latex import load_project
-from .rules import available_venues, load_rules
+from .rules import available_venues, detect_venue, load_rules
 
 COLORS = {"error": "\033[31m", "warning": "\033[33m", "info": "\033[36m"}
 ICON = {"error": "✗", "warning": "!", "info": "·"}
@@ -28,8 +28,9 @@ def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(prog="deskcheck",
                                 description="Find what gets your paper desk-rejected before reviewers do.")
     p.add_argument("path", nargs="?", default=".", help="LaTeX project folder, main .tex file, or a PDF")
-    p.add_argument("--venue", default="icml2027",
-                   help=f"venue rules id or a YAML file ({', '.join(available_venues())})")
+    p.add_argument("--venue", default=None,
+                   help=f"venue rules id or a YAML file ({', '.join(available_venues())}), "
+                        "auto-detected from the style file by default")
     p.add_argument("--short", action="store_true", help="use the venue's short-paper page limit")
     p.add_argument("--pdf", help="compiled PDF (default: <main>.pdf next to the main .tex)")
     p.add_argument("--compile", action="store_true", help="run latexmk first to build the PDF")
@@ -55,27 +56,36 @@ def _compile(main: Path) -> Optional[Path]:
 
 
 def run(args) -> Report:
-    rules = load_rules(args.venue)
+    path = Path(args.path)
+    project = None if path.suffix.lower() == ".pdf" else load_project(path)
+    auto = args.venue is None and project is not None
+    detected = detect_venue(project.text) if auto else None
+    venue = args.venue if args.venue is not None else detected or "icml2027"
+    rules = load_rules(venue)
     if args.short:
         limits = rules.get("page_limit", {})
         if "short" not in limits:
-            raise SystemExit(f"Venue '{args.venue}' has no short-paper limit for --short.")
+            raise SystemExit(f"Venue '{venue}' has no short-paper limit for --short.")
         limits["main_body"] = limits["short"]
-    path = Path(args.path)
-    ctx = Context(rules=rules, network=not args.offline)
-    if path.suffix.lower() == ".pdf":
+    ctx = Context(rules=rules, project=project, network=not args.offline)
+    if project is None:
         ctx.pdf = path
-    else:
-        ctx.project = load_project(path)
-        if args.compile:
-            ctx.pdf = _compile(ctx.project.main)
+    elif args.compile:
+        ctx.pdf = _compile(project.main)
     if args.pdf:
         ctx.pdf = Path(args.pdf)
     elif ctx.pdf is None and ctx.project is not None:
         guess = ctx.project.main.with_suffix(".pdf")
         if guess.exists():
             ctx.pdf = guess
-    report = Report(venue=rules.get("name", args.venue))
+    report = Report(venue=rules.get("name", venue))
+    if detected:
+        package = rules["style"]["package"]
+        report.add(Finding("venue", "info", f"Venue detected from \\usepackage{{{package}}}: {report.venue}."))
+    elif auto:
+        report.add(Finding("venue", "info",
+                           f"Could not detect the venue from the style file; using {report.venue}.",
+                           hint=f"Pass --venue <id> (available: {', '.join(available_venues())})"))
     only: List[str] = args.only.split(",") if args.only else list(ALL)
     for name in only:
         if name not in ALL:

@@ -60,6 +60,8 @@ deskcheck [PATH] [--venue VENUE] [--short] [--pdf FILE] [--compile] [--offline]
           [--only pages,sections,...] [--format {text,json,github,sarif}] [--strict]
 ```
 
+deskcheck detects the venue from the LaTeX style file and falls back to ICML 2027 if there is no unique match.
+
 Output defaults to plain text. Use `--format json` (or `--json`) for structured output,
 `--format github` for GitHub Actions annotations, or `--format sarif > results.sarif` for SARIF 2.1.0.
 
@@ -93,7 +95,7 @@ repos:
 
 | Venue | CLI options | Main body |
 | --- | --- | --- |
-| [ICML 2027](src/deskcheck/rules/icml2027.yaml) | `--venue icml2027` (default) | 8 pages |
+| [ICML 2027](src/deskcheck/rules/icml2027.yaml) | `--venue icml2027` (fallback) | 8 pages |
 | [ACL 2027 (ARR)](src/deskcheck/rules/aclarr2027.yaml) | `--venue aclarr2027` | 8 pages for long papers, 4 with `--short` |
 
 Each venue's YAML file links to its sources. Use your own with `--venue path/to/venue.yaml`.

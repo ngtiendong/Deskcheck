@@ -5,6 +5,7 @@ from typing import List
 
 from ..context import Context
 from ..findings import Finding
+from ..latex import find_package
 from ..pdf import PdfInfo
 
 LETTER = (612.0, 792.0)
@@ -17,8 +18,7 @@ def run(ctx: Context) -> List[Finding]:
     proj = ctx.project
     if proj is not None and style.get("package"):
         pkg = style["package"]
-        pat = re.compile(r"\\usepackage\s*(\[([^\]]*)\])?\s*\{[^}]*\b" + re.escape(pkg) + r"\b[^}]*\}")
-        m = pat.search(proj.text)
+        m = find_package(proj.text, pkg)
         required = style.get("required_options", [])
         options = f"[{','.join(required)}]" if required else ""
         hint = f"Use \\usepackage{options}{{{pkg}}} for submission."
