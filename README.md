@@ -91,6 +91,8 @@ repos:
   Set `DESKCHECK_OPENALEX_KEY` (or `OPENALEX_API_KEY`) to use a [free OpenAlex API key](https://openalex.org/settings/api).
   Only OpenAlex receives the key.
 
+See the [FAQ](docs/FAQ.md) for details on these choices and how to use deskcheck.
+
 ## Venues
 
 | Venue | CLI options | Main body |
