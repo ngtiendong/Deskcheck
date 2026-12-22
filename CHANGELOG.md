@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.1.1 — 2026-12-22
+
+Fewer false "could not verify" warnings, found by checking 422 references from 32 recent arXiv papers:
+- Crossref title search runs first; OpenAlex's free per-IP daily budget is no longer used up quickly. Per-host
+  throttling, `Retry-After`, and one clear message (with `DESKCHECK_OPENALEX_KEY`) when a source is rate-limited.
+- arXiv/Zenodo DOIs are checked in DataCite; LaTeX escapes in DOIs (`\_`) are removed; a DOI registered under the
+  short title (e.g. "BLEU") counts as a match.
+- BibTeX markup in titles (`{N}ewton`, `\emph{}`) no longer breaks matching.
+- The venue is detected from the style package when `--venue` is not given.
+- docs/FAQ.md with known limitations (OpenAlex quota, DBLP bot check, unindexed theses and books).
+
 ## 0.1.0 — 2026-12-21
 
 - First release: checks for page limit, required sections, anonymity, hidden text and prompt injection in
