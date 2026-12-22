@@ -24,6 +24,8 @@ SKIP_TYPES = {"misc", "online", "software", "dataset", "manual", "electronic", "
 
 def norm(title: str) -> str:
     t = unicodedata.normalize("NFKD", title).encode("ascii", "ignore").decode()
+    # BibTeX markup: {N}ewton -> Newton, \emph{X} -> X, \"{o} -> o
+    t = re.sub(r"\\[a-zA-Z]+\*?\s*|\\[^a-zA-Z\s]", "", t).replace("{", "").replace("}", "")
     t = re.sub(r"[^a-z0-9 ]+", " ", t.lower())
     return re.sub(r"\s+", " ", t).strip()
 
@@ -79,7 +81,7 @@ def datacite_doi(fetch, doi: str) -> Optional[str]:
 
 
 def crossref(fetch, title: str) -> List[str]:
-    q = urllib.parse.quote(title, safe="")
+    q = urllib.parse.quote(norm(title), safe="")
     data = _json(fetch, f"https://api.crossref.org/works?query.bibliographic={q}&rows=5&select=title")
     items = (data or {}).get("message", {}).get("items", [])
     return [item["title"][0] for item in items if item.get("title")]
@@ -136,6 +138,12 @@ def _concept_match(a, b):
     return bool(short) and f" {short} " in f" {long} "
 
 
+def _short_title(found: str, title: str) -> bool:
+    """A registry may store only the part before the colon: DOI 10.3115/1073083.1073135 is titled 'BLEU'."""
+    head = norm(title.split(":", 1)[0])
+    return ":" in title and len(head) >= 4 and norm(found) == head
+
+
 def verify(entry: dict, fetch: Callable[[str], Optional[str]]) -> Tuple[str, str]:
     """Return (status, detail). status: verified | doi_mismatch | doi_not_found | unverified."""
     title = entry.get("title", "")
@@ -153,7 +161,8 @@ def verify(entry: dict, fetch: Callable[[str], Optional[str]]) -> Tuple[str, str
                 found = None
         if found is None:
             status = ("doi_not_found", f"DOI {doi} is not registered in Crossref or DataCite")
-        elif similar(found, title) >= MATCH or (registry == "DataCite" and _concept_match(found, title)):
+        elif (similar(found, title) >= MATCH or (registry == "DataCite" and _concept_match(found, title))
+              or _short_title(found, title)):
             return "verified", f"{registry.lower()}:{doi}"
         else:
             status = ("doi_mismatch", f"DOI {doi} belongs to '{found}'")

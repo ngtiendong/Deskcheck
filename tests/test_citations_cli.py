@@ -100,7 +100,7 @@ def test_arxiv_doi_is_checked_in_datacite():
 
 def test_crossref_title_first():
     def fetch(url):
-        assert url == "https://api.crossref.org/works?query.bibliographic=One%20%26%20Two&rows=5&select=title"
+        assert url == "https://api.crossref.org/works?query.bibliographic=one%20two&rows=5&select=title"
         return json.dumps({"message": {"items": [{}, {"title": ["One & Two"]}]}})
 
     assert verify({"title": "One & Two"}, fetch) == ("verified", "crossref")
@@ -137,3 +137,22 @@ def test_openalex_limit_reported_after_fallback(good_dir):
     assert finding.severity == "info" and "OpenAlex" in finding.message
     assert "DESKCHECK_OPENALEX_KEY" in finding.hint
     assert ctx.extras["citation_stats"]["verified"] == 1
+
+
+def test_norm_strips_bibtex_markup():
+    from deskcheck.checks.citations import norm
+
+    expected = "convergence rates of sub sampled newton methods"
+    assert norm("Convergence rates of sub-sampled {N}ewton methods") == expected
+    assert norm(r"\emph{Deep} G\"{o}del") == "deep godel"
+
+
+def test_doi_registered_under_short_title():
+    def fetch(url):
+        if "api.crossref.org/works/10.3115" in url:
+            return json.dumps({"message": {"title": ["BLEU"]}})
+        return None
+
+    entry = {"title": "Bleu: a Method for Automatic Evaluation of Machine Translation",
+             "doi": "10.3115/1073083.1073135"}
+    assert verify(entry, fetch)[0] == "verified"
