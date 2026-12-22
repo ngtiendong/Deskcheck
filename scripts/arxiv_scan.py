@@ -91,17 +91,24 @@ def main():
     args = ap.parse_args()
     out = Path(args.out)
     out.mkdir(exist_ok=True)
-    stats, unverified, papers = {}, [], 0
+    # Resumable: one JSON line per finished paper in progress.jsonl; re-running skips those papers.
+    progress = out / "progress.jsonl"
+    done = {}
+    if progress.exists():
+        for line in progress.read_text().splitlines():
+            if line.strip():
+                rec = json.loads(line)
+                done[rec["arxiv_id"]] = rec
     fetch = LookupTracker(http_get)
     for aid in recent_ids(args.n):
+        if aid in done:
+            continue
         try:
             refs = source_titles(aid)
         except Exception as e:  # noqa: BLE001
             print("skip", aid, e)
             continue
-        if not refs:
-            continue
-        papers += 1
+        rec = {"arxiv_id": aid, "stats": {}, "flagged": []}
         for e in random.sample(refs, min(args.per_paper, len(refs))):
             try:
                 status, detail = verify(e, fetch)
@@ -110,12 +117,23 @@ def main():
             # DBLP sits behind a bot check, so only a missing Crossref/OpenAlex/arXiv search makes a result incomplete
             if status == "unverified" and re.search(r"could not search .*(crossref|openalex|arxiv)", detail):
                 status = "incomplete"
-            stats[status] = stats.get(status, 0) + 1
+            rec["stats"][status] = rec["stats"].get(status, 0) + 1
             if status not in ("verified", "error", "incomplete"):
-                unverified.append({"arxiv_id": aid, "key": e.get("ID"), "title": e["title"], "status": status,
-                                   "detail": detail, "manual_verdict": ""})
-        print(aid, stats)
+                rec["flagged"].append({"arxiv_id": aid, "key": e.get("ID"), "title": e["title"], "status": status,
+                                       "detail": detail, "manual_verdict": ""})
+        with open(progress, "a") as fh:
+            fh.write(json.dumps(rec) + "\n")
+        done[aid] = rec
+        print(aid, rec["stats"])
         time.sleep(3)
+    stats, unverified, papers = {}, [], 0
+    for rec in done.values():
+        if not rec["stats"]:
+            continue
+        papers += 1
+        for k, v in rec["stats"].items():
+            stats[k] = stats.get(k, 0) + v
+        unverified += rec["flagged"]
     total = sum(v for k, v in stats.items() if k not in ("error", "incomplete"))
     summary = {"papers": papers, "references_checked": total, **stats,
                "unverified_rate": round((total - stats.get("verified", 0)) / total, 4) if total else None}
