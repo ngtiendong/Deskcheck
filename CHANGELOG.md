@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- ICML 2027: the AI Disclosure Statement may come before or after the references (the generative-AI policy allows
+  both), so its placement is no longer warned about.
+
 ## 0.1.1 — 2026-12-22
 
 Fewer false "could not verify" warnings, found by checking 422 references from 32 recent arXiv papers:

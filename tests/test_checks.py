@@ -101,3 +101,16 @@ def test_pages_without_pdf_is_info(good_dir):
 def test_pdf_a4_flagged(good_dir):
     pdf = make_pdf(good_dir / "main.pdf", size=(595.28, 841.89))
     assert "A4" in msgs(style.run(ctx_for(good_dir, pdf)), "error")
+
+
+def test_icml_ai_disclosure_after_references_is_allowed(tmp_path):
+    # ICML's generative-AI policy allows the statement "before or after the references".
+    from deskcheck import cli
+
+    (tmp_path / "main.tex").write_text(
+        "\\documentclass{article}\n\\usepackage{icml2027}\n\\begin{document}\n\\section{Intro}\nx\n"
+        "\\section*{Impact Statement}\nNone.\n\\bibliography{refs}\n"
+        "\\section*{AI Disclosure Statement}\nNo substantive AI use.\n\\end{document}\n")
+    (tmp_path / "refs.bib").write_text("")
+    report = cli.run(cli.build_parser().parse_args([str(tmp_path), "--offline", "--venue", "icml2027"]))
+    assert not [f for f in report.findings if f.check == "sections"]

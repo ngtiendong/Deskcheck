@@ -29,7 +29,9 @@ required_sections:
     patterns: ["ai disclosure statement", "ai disclosure"]
     severity: error
     source: author_instructions
-    before_references: true
+    # The Author Instructions say "before the References", but the generative-AI policy allows
+    # "before or after the references" (genai_policy), so placement is not checked.
+    before_references: false
 
 anonymity:
   forbid_acknowledgements: true   # "Avoid acknowledgements, grant numbers, and links to public code repositories."

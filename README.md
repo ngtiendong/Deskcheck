@@ -11,13 +11,14 @@
 ![deskcheck finding desk-reject problems in an example paper](https://raw.githubusercontent.com/ngtiendong/Deskcheck/main/docs/demo.gif)
 
 ICML 2027 added a mandatory **AI Disclosure Statement**, submission quotas and a **$20 fee that is not refunded
-if the paper is desk-rejected**. ICLR 2026 desk-rejected 779 papers, partly for references that don't exist.
+if the paper is desk-rejected**. ICLR 2026 desk-rejected 779 papers, partly for references that don't exist
+([ICLR retrospective](https://blog.iclr.cc/2026/03/31/a-retrospective-on-the-iclr-2026-review-process/)).
 Most desk-reject reasons are mechanical. `deskcheck` checks them in seconds, locally:
 
 | Check | What it catches |
 |---|---|
 | `pages` | Main body over the limit (8 pages for ICML 2027 and ACL long papers), counted from the compiled PDF |
-| `sections` | Missing **Impact Statement** / **AI Disclosure Statement** (ICML) or **Limitations** (ACL), or placed after References |
+| `sections` | Missing **Impact Statement** / **AI Disclosure Statement** (ICML) or **Limitations** (ACL); Impact Statement or Limitations placed after References |
 | `anonymity` | `\usepackage[accepted]`, author in PDF metadata, GitHub links, emails, acknowledgements, grant numbers, "our previous work" |
 | `hidden` | White / tiny / transparent text and prompt injection aimed at LLM reviewers, in the LaTeX source |
 | `style` | Wrong style file, wrong paper size, camera-ready option (`[accepted]`, `[final]`), `geometry`, changed margins, heavy `\vspace` squeezing |
@@ -33,7 +34,7 @@ uvx deskcheck path/to/paper/          # or: pipx run deskcheck path/to/paper/
 
 ```text
 $ deskcheck examples/broken-paper --offline
-deskcheck 0.1.0 · ICML 2027
+deskcheck 0.1.1 · ICML 2027
 
 ✗ [anonymity] Link to a public code repository: https://github.com/janedoe/tiny-scaling (main.tex:22)
 ✗ [anonymity] Acknowledgements section in a submission. (main.tex:25)
@@ -47,8 +48,9 @@ deskcheck 0.1.0 · ICML 2027
 ! [anonymity] 'in our previous work' may reveal authorship. (main.tex:21)
 ! [style] geometry changes page margins set by the style file. (main.tex:6)
 · [pages] No PDF found, so the page limit was not checked.
+· [venue] Venue detected from \usepackage{icml2027}: ICML 2027.
 
-Next deadline: Submission site opens in 20 day(s) (2027-01-08, AoE)
+Next deadline: Submission site opens in 17 day(s) (2027-01-08, AoE)
 7 error(s), 4 warning(s)
 ```
 

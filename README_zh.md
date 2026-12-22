@@ -11,7 +11,7 @@ desk reject 也不退还**。ICLR 2026 有 779 篇论文被直接拒稿，其中
 | 检查项 | 能发现的问题 |
 |---|---|
 | `pages` | 正文超过页数限制（ICML 2027 为 8 页），基于编译后的 PDF 计算 |
-| `sections` | 缺少 **Impact Statement** 或 **AI Disclosure Statement**，或放在了参考文献之后 |
+| `sections` | 缺少 **Impact Statement** 或 **AI Disclosure Statement**（ICML）、**Limitations**（ACL）；Impact Statement 或 Limitations 放在了参考文献之后 |
 | `anonymity` | `\usepackage[accepted]`、PDF 元数据中的作者名、GitHub 链接、邮箱、致谢、基金编号、"our previous work" |
 | `hidden` | LaTeX 源码中的白色/极小/透明文字，以及针对 LLM 审稿人的提示词注入 |
 | `style` | 样式文件错误、使用 A4 而非 US Letter、`geometry`、修改页边距、大量负 `\vspace` |
