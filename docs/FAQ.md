@@ -57,3 +57,12 @@ BibTeX entry that reproduces the problem.
 ## Is deskcheck affiliated with ICML, ACL or OpenReview?
 
 No. deskcheck is an independent open-source project.
+
+## Known limitations
+
+- Without an API key, OpenAlex allows roughly 100 searches per day per IP address, shared by everyone on the same
+  network. When it runs out, deskcheck says so; set `DESKCHECK_OPENALEX_KEY` or re-run the next day.
+- DBLP currently answers automated requests with a bot check, so deskcheck reports it as unreachable and relies on
+  the other sources. deskcheck does not try to get around the check.
+- Theses, books, technical reports and some proceedings without DOIs are often missing from every database, so they
+  can show up as "could not verify".
