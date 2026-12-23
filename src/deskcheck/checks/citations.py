@@ -28,7 +28,8 @@ TRAILING_DATE_RE = re.compile(rf",\s*\(?(?:(?:{MONTHS})[a-z]*\.?\s+)?(?:19|20)\d
 
 
 def norm(title: str) -> str:
-    t = unicodedata.normalize("NFKD", title).encode("ascii", "ignore").decode()
+    t = re.sub("[\u2010-\u2015]", " ", title)  # dashes separate words
+    t = unicodedata.normalize("NFKD", t).encode("ascii", "ignore").decode()
     t = MATH_RE.sub(" ", t)
     t = re.sub(r"<[^>]+>", " ", t)  # JATS/HTML tags in registry titles
     t = re.sub(r"(\w)['`](\w)", r"\1\2", t)  # Let's -> Lets, as arXiv indexes it
@@ -45,7 +46,8 @@ def search_title(title: str) -> str:
 
 
 def similar(a: str, b: str) -> float:
-    raw_a, raw_b = a, b
+    """a: a title found in a database, b: the cited title."""
+    raw_b = b
     a, b = norm(search_title(a)), norm(search_title(b))
     if not a or not b:
         return 0.0
@@ -54,11 +56,13 @@ def similar(a: str, b: str) -> float:
     short, long_ = sorted((a, b), key=len)
     # titles with a subtitle are often stored without it; a prefix such as "Letter to the Editor" or
     # "Position:" (ICML position papers) is often added or dropped
-    if len(short) > 25 and (long_.startswith(short) or long_.endswith(short)):
+    if len(short) > 25 and long_.startswith(short):
         return 0.95
-    for x, y in ((raw_a, b), (raw_b, a)):
-        if ":" in x and len(y) >= 20 and norm(x.split(":", 1)[1]) == y:
-            return 0.95
+    if len(short.split()) >= 6 and long_.endswith(" " + short):
+        return 0.95
+    # only a prefix on the cited title (b): "Position: X" cites X, but a record "Foo: X" is not X
+    if ":" in raw_b and len(a) >= 20 and norm(raw_b.split(":", 1)[1]) == a:
+        return 0.95
     return difflib.SequenceMatcher(None, a, b).ratio()
 
 

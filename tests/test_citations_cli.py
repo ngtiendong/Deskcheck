@@ -195,11 +195,13 @@ def test_registry_mathml_and_latex_math_ignored():
 
 
 def test_added_or_dropped_title_prefix():
-    assert similar("Position: A Roadmap to Pluralistic Alignment", "A Roadmap to Pluralistic Alignment") >= 0.9
-    assert similar("GPTSwarm: Language Agents as Optimizable Graphs", "Language Agents as Optimizable Graphs") >= 0.9
+    assert similar("A Roadmap to Pluralistic Alignment", "Position: A Roadmap to Pluralistic Alignment") >= 0.9
+    assert similar("Language Agents as Optimizable Graphs", "GPTSwarm: Language Agents as Optimizable Graphs") >= 0.9
+    # a database record with an extra prefix is a different work
+    assert similar("NeurIPS: Datasets and Benchmarks Track", "Datasets and Benchmarks Track") < 0.9
     long_ = "A Proof of the Optimality of the Shortest Remaining Processing Time Discipline"
     assert similar(long_, "Letter to the Editor—" + long_) >= 0.9
-    assert similar("BERT: Pre-training", "Pre-training") < 0.9  # too short to trust
+    assert similar("Pre-training", "BERT: Pre-training") < 0.9  # too short to trust
 
 
 def test_trailing_year_not_searched():
