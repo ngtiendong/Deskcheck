@@ -132,6 +132,5 @@ MIT
 
 ## Support
 
-If deskcheck saved your submission, you can support the maintainer through the **Sponsor** button at the top
-of the [GitHub repository](https://github.com/ngtiendong/Deskcheck).
-<!-- TODO(Đồng): the button appears once a username is filled in .github/FUNDING.yml (e.g. ko_fi: yourname) -->
+If deskcheck saved your submission, a star on the [GitHub repository](https://github.com/ngtiendong/Deskcheck)
+helps other authors find it. Reports of false positives help even more.
