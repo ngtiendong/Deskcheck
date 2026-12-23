@@ -32,7 +32,8 @@ NOT_A_TITLE = re.compile(
     r"ph\.? ?d\.? thesis|master'?s thesis|in [a-z]+, [a-z]\.,|pages? \d|chapter \d|chapter$|vol\.|volume \d|"
     r"(january|february|march|april|may|june|july|august|september|october|november|december) \d|"
     r"\d{1,2} (january|february|march|april|may|june|july|august|september|october|november|december)|"
-    r".*\baccessed \d|released |opened |model card|github repository|open-source software|"
+    r".*\baccessed \d|springer\b|.*\b\d+(st|nd|rd|th) edition\b|"
+    r"released |opened |model card|github repository|open-source software|"
     r".*\b(press|publishing|publishers|"
     r"springer|wiley|elsevier|mcgraw-hill|prentice-hall|blog|license)\b[,.].*\d{4}$)",
     re.I,

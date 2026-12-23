@@ -8,8 +8,8 @@
   - titles written as `\href{url}{Title}` are read correctly, and an arXiv link there is used for the lookup;
   - apostrophes are matched the way arXiv indexes them ("Let's" as "Lets");
   - MathML in registry titles and `$...$` math in BibTeX titles no longer cause a DOI mismatch;
-  - a prefix added or dropped by the venue ("Position:", "Letter to the Editor—", a tool name before the colon)
-    still matches;
+  - a prefix on the cited title ("Position:", a tool name before the colon) or a long title stored with a prefix
+    ("Letter to the Editor—…") still matches; a database record with an extra prefix does not verify a short title;
   - a trailing ", 2020" or ", April 2025" in a title is not searched.
 - Books, theses and technical reports that can't be found are reported as info, not warnings: they are often not
   indexed.

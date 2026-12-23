@@ -67,7 +67,8 @@ def test_scan_incomplete(scan, monkeypatch, tmp_path, capsys):
 
 @pytest.mark.parametrize("block", ["Springer, New York, NY, 2012", "arXiv preprint arXiv:2001.10773, 2020",
                                    "Ph.D. thesis, Australian National University", "Accessed 16 September 2026",
-                                   "Technical Report 1999-66, Stanford InfoLab, 1999", "Pinecone blog, May 2026"])
+                                   "Technical Report 1999-66, Stanford InfoLab, 1999", "Pinecone blog, May 2026",
+                                   "Springer Nature Switzerland, 2022", "Richard Hammack, Richmond, 3rd edition, 2018"])
 def test_bbl_non_title_blocks_skipped(scan, block):
     assert scan.NOT_A_TITLE.match(block)
 
