@@ -63,3 +63,16 @@ def test_scan_incomplete(scan, monkeypatch, tmp_path, capsys):
     with (tmp_path / "sample.csv").open() as fh:
         assert [row["status"] for row in csv.DictReader(fh)] == ["unverified"]
     assert "X-RateLimit-Remaining: 0" in capsys.readouterr().out.splitlines()[-1]
+
+
+@pytest.mark.parametrize("block", ["Springer, New York, NY, 2012", "arXiv preprint arXiv:2001.10773, 2020",
+                                   "Ph.D. thesis, Australian National University", "Accessed 16 September 2026",
+                                   "Technical Report 1999-66, Stanford InfoLab, 1999", "Pinecone blog, May 2026"])
+def test_bbl_non_title_blocks_skipped(scan, block):
+    assert scan.NOT_A_TITLE.match(block)
+
+
+@pytest.mark.parametrize("title", ["In defense of the triplet loss for person re-identification",
+                                   "A Survey of Press Releases in 2020", "Let's Verify Step by Step"])
+def test_bbl_real_titles_kept(scan, title):
+    assert not scan.NOT_A_TITLE.match(title)

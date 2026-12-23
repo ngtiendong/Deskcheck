@@ -53,12 +53,20 @@ def parse_bib(text: str) -> Dict[str, dict]:
                 break
             name = fm.group(1).lower()
             val, i = _read_value(text, i + fm.end())
+            href = HREF_RE.search(val)
+            if href and "url" not in fields:
+                # title = {\href{https://arxiv.org/abs/...}{Title}}: keep the link as the entry's url
+                fields["url"] = href.group(1)
             fields[name] = clean(val)
         entries[key] = fields
     return entries
 
 
+HREF_RE = re.compile(r"\\href\s*\{([^}]*)\}")
+
+
 def clean(value: str) -> str:
+    value = HREF_RE.sub("", value)
     value = re.sub(r"\\[a-zA-Z]+\s*\{([^}]*)\}", r"\1", value)
     value = value.replace("{", "").replace("}", "").replace("\\&", "&")
     return re.sub(r"\s+", " ", value).strip()

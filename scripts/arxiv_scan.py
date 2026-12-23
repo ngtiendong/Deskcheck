@@ -26,6 +26,17 @@ from deskcheck.net import http_get
 
 ATOM = {"a": "http://www.w3.org/2005/Atom"}
 BBL_TITLE = re.compile(r"\\newblock\s+(.+?)\.\s*\n", re.S)
+# .bbl blocks that are not titles: venue, publisher, date, identifiers, access notes
+NOT_A_TITLE = re.compile(
+    r"^(arxiv preprint|preprint|accessed|retrieved|version \d|isbn|issn|technical report|tech\. rep|"
+    r"ph\.? ?d\.? thesis|master'?s thesis|in [a-z]+, [a-z]\.,|pages? \d|chapter \d|chapter$|vol\.|volume \d|"
+    r"(january|february|march|april|may|june|july|august|september|october|november|december) \d|"
+    r"\d{1,2} (january|february|march|april|may|june|july|august|september|october|november|december)|"
+    r".*\baccessed \d|released |opened |model card|github repository|open-source software|"
+    r".*\b(press|publishing|publishers|"
+    r"springer|wiley|elsevier|mcgraw-hill|prentice-hall|blog|license)\b[,.].*\d{4}$)",
+    re.I,
+)
 
 
 def recent_ids(n):
@@ -65,7 +76,7 @@ def source_titles(arxiv_id):
                     if r"\bibinfo{title}" not in block and (i % 2 == 0 or r"\bibinfo{title}" in blocks[i - 1]):
                         continue
                     title = re.sub(r"\\bibinfo\{title\}\{(.*)\}", r"\1", block.strip(), flags=re.S).strip()
-                    if "\\" not in title and len(title.split()) >= 3:
+                    if "\\" not in title and len(title.split()) >= 3 and not NOT_A_TITLE.match(title):
                         titles.append({"title": title, "ID": "bbl"})
     return titles
 

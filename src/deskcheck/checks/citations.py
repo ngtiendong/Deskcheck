@@ -20,26 +20,45 @@ from ..net import Cache, RateLimited, http_get
 MATCH = 0.90
 ARXIV_ID_RE = re.compile(r"(\d{4}\.\d{4,5})(v\d+)?")
 SKIP_TYPES = {"misc", "online", "software", "dataset", "manual", "electronic", "webpage"}
+# Often missing from Crossref/OpenAlex/DBLP/arXiv, so a miss is only a hint, not a warning.
+UNINDEXED_TYPES = {"book", "inbook", "booklet", "phdthesis", "mastersthesis", "techreport", "unpublished"}
+MATH_RE = re.compile(r"<mml:math\b.*?</mml:math>|\$[^$]*\$", re.S)
+MONTHS = "jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec"
+TRAILING_DATE_RE = re.compile(rf",\s*\(?(?:(?:{MONTHS})[a-z]*\.?\s+)?(?:19|20)\d{{2}}\)?\s*$", re.I)
 
 
 def norm(title: str) -> str:
     t = unicodedata.normalize("NFKD", title).encode("ascii", "ignore").decode()
+    t = MATH_RE.sub(" ", t)
+    t = re.sub(r"<[^>]+>", " ", t)  # JATS/HTML tags in registry titles
+    t = re.sub(r"(\w)['`](\w)", r"\1\2", t)  # Let's -> Lets, as arXiv indexes it
     # BibTeX markup: {N}ewton -> Newton, \emph{X} -> X, \"{o} -> o
     t = re.sub(r"\\[a-zA-Z]+\*?\s*|\\[^a-zA-Z\s]", "", t).replace("{", "").replace("}", "")
     t = re.sub(r"[^a-z0-9 ]+", " ", t.lower())
     return re.sub(r"\s+", " ", t).strip()
 
 
+def search_title(title: str) -> str:
+    """The title as sent to the search APIs: no trailing ', 2020' or ', April 2025' copied from the year."""
+    t = TRAILING_DATE_RE.sub("", title).strip()
+    return t if len(t.split()) >= 3 else title
+
+
 def similar(a: str, b: str) -> float:
-    a, b = norm(a), norm(b)
+    raw_a, raw_b = a, b
+    a, b = norm(search_title(a)), norm(search_title(b))
     if not a or not b:
         return 0.0
     if a == b:
         return 1.0
-    # titles with a subtitle are often stored without it
     short, long_ = sorted((a, b), key=len)
-    if len(short) > 25 and long_.startswith(short):
+    # titles with a subtitle are often stored without it; a prefix such as "Letter to the Editor" or
+    # "Position:" (ICML position papers) is often added or dropped
+    if len(short) > 25 and (long_.startswith(short) or long_.endswith(short)):
         return 0.95
+    for x, y in ((raw_a, b), (raw_b, a)):
+        if ":" in x and len(y) >= 20 and norm(x.split(":", 1)[1]) == y:
+            return 0.95
     return difflib.SequenceMatcher(None, a, b).ratio()
 
 
@@ -81,20 +100,20 @@ def datacite_doi(fetch, doi: str) -> Optional[str]:
 
 
 def crossref(fetch, title: str) -> List[str]:
-    q = urllib.parse.quote(norm(title), safe="")
+    q = urllib.parse.quote(norm(search_title(title)), safe="")
     data = _json(fetch, f"https://api.crossref.org/works?query.bibliographic={q}&rows=5&select=title")
     items = (data or {}).get("message", {}).get("items", [])
     return [item["title"][0] for item in items if item.get("title")]
 
 
 def openalex(fetch, title: str) -> List[str]:
-    q = urllib.parse.quote(norm(title))
+    q = urllib.parse.quote(norm(search_title(title)))
     data = _json(fetch, f"https://api.openalex.org/works?search={q}&per-page=5&select=title,doi")
     return [r.get("title") or "" for r in (data or {}).get("results", [])]
 
 
 def dblp(fetch, title: str) -> List[str]:
-    q = urllib.parse.quote(norm(title))
+    q = urllib.parse.quote(norm(search_title(title)))
     data = _json(fetch, f"https://dblp.org/search/publ/api?q={q}&format=json&h=5")
     hits = (((data or {}).get("result") or {}).get("hits") or {}).get("hit") or []
     return [re.sub(r"\.$", "", h.get("info", {}).get("title", "")) for h in hits]
@@ -104,7 +123,7 @@ def arxiv(fetch, title: str = "", arxiv_id: str = "") -> List[str]:
     if arxiv_id:
         url = f"https://export.arxiv.org/api/query?id_list={arxiv_id}"
     else:
-        q = urllib.parse.quote(f'ti:"{norm(title)}"')
+        q = urllib.parse.quote(f'ti:"{norm(search_title(title))}"')
         url = f"https://export.arxiv.org/api/query?search_query={q}&max_results=5"
     body = fetch(url)
     if not body:
@@ -231,7 +250,12 @@ def run(ctx: Context) -> List[Finding]:
         for e, (status, detail) in pool.map(work, todo):
             stats[status] = stats.get(status, 0) + 1
             where = e.get("_file")
-            if status == "unverified":
+            if status == "unverified" and e.get("ENTRYTYPE") in UNINDEXED_TYPES:
+                out.append(Finding("citations", "info", f"Could not verify [{e['ID']}] '{e['title']}' "
+                                   f"(@{e['ENTRYTYPE']}: often not indexed)", file=where,
+                                   hint="Books, theses and technical reports are often missing from the "
+                                   "databases; check this one by hand."))
+            elif status == "unverified":
                 out.append(Finding("citations", "warning", f"Could not verify [{e['ID']}] '{e['title']}'",
                                    file=where, hint="Check the title, or add a DOI/arXiv id. "
                                    "Workshop papers and theses are often missing from databases."))

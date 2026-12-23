@@ -156,3 +156,70 @@ def test_doi_registered_under_short_title():
     entry = {"title": "Bleu: a Method for Automatic Evaluation of Machine Translation",
              "doi": "10.3115/1073083.1073135"}
     assert verify(entry, fetch)[0] == "verified"
+
+
+def test_href_title_keeps_link_as_url():
+    from deskcheck.bib import parse_bib
+
+    e = parse_bib(r"@article{a, title={\href{https://arxiv.org/abs/2405.16039}{MoEUT: Mixture-of-Experts}}}")["a"]
+    assert e["title"] == "MoEUT: Mixture-of-Experts"
+    assert e["url"] == "https://arxiv.org/abs/2405.16039"
+
+
+def test_href_arxiv_title_verified_by_id():
+    from deskcheck.bib import parse_bib
+
+    def fetch(url):
+        if "id_list=2405.16039" in url:
+            return ('<feed xmlns="http://www.w3.org/2005/Atom"><entry>'
+                    "<title>MoEUT: Mixture-of-Experts Universal Transformers</title></entry></feed>")
+        return None
+
+    e = parse_bib(r"@article{a, title={\href{https://arxiv.org/abs/2405.16039}"
+                  r"{MoEUT: Mixture-of-Experts Universal Transformers}}}")["a"]
+    assert verify(e, fetch) == ("verified", "arxiv:2405.16039")
+
+
+def test_apostrophes_kept_as_arxiv_indexes_them():
+    from deskcheck.checks.citations import norm
+
+    assert norm("Let's Verify Step by Step") == "lets verify step by step"
+
+
+def test_registry_mathml_and_latex_math_ignored():
+    found = ('Weak approximation of <mml:math xmlns:mml="http://www.w3.org/1998/Math/MathML">'
+             "<mml:mi>G</mml:mi></mml:math>-expectations")
+    assert similar("Weak approximation of G-expectations", found) >= citations.MATCH
+    assert similar(r"Event generator for $J/\psi$ and $\psi(2S)$ decay",
+                   "Event generator for <mml:math>J</mml:math> and <mml:math>p</mml:math> decay") >= citations.MATCH
+
+
+def test_added_or_dropped_title_prefix():
+    assert similar("Position: A Roadmap to Pluralistic Alignment", "A Roadmap to Pluralistic Alignment") >= 0.9
+    assert similar("GPTSwarm: Language Agents as Optimizable Graphs", "Language Agents as Optimizable Graphs") >= 0.9
+    long_ = "A Proof of the Optimality of the Shortest Remaining Processing Time Discipline"
+    assert similar(long_, "Letter to the Editor—" + long_) >= 0.9
+    assert similar("BERT: Pre-training", "Pre-training") < 0.9  # too short to trust
+
+
+def test_trailing_year_not_searched():
+    def fetch(url):
+        assert "2020" not in url
+        if "crossref" in url:
+            return json.dumps({"message": {"items": [{"title": ["Scaling Laws for Neural Language Models"]}]}})
+        return None
+
+    assert verify({"title": "Scaling laws for neural language models, 2020"}, fetch)[0] == "verified"
+    assert citations.search_title("Findings of WMT 2019") == "Findings of WMT 2019"
+
+
+def test_unverified_book_is_info_not_warning(tmp_path):
+    (tmp_path / "main.tex").write_text("\\documentclass{article}\\begin{document}\\cite{knuth,x}"
+                                       "\\bibliography{refs}\\end{document}")
+    (tmp_path / "refs.bib").write_text("@book{knuth, title={Seminumerical Algorithms}}\n"
+                                       "@article{x, title={An article nobody indexed at all}}\n")
+    ctx = Context(rules=load_rules("icml2027"), project=load_project(tmp_path), network=True,
+                  fetch=lambda url: None)
+    by_sev = {f.severity: f for f in citations.run(ctx)}
+    assert "often not indexed" in by_sev["info"].message and "knuth" in by_sev["info"].message
+    assert "[x]" in by_sev["warning"].message

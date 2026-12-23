@@ -4,6 +4,15 @@
 
 - ICML 2027: the AI Disclosure Statement may come before or after the references (the generative-AI policy allows
   both), so its placement is no longer warned about.
+- Fewer false "could not verify" warnings, found in a scan of 3,232 references from 238 recent arXiv papers:
+  - titles written as `\href{url}{Title}` are read correctly, and an arXiv link there is used for the lookup;
+  - apostrophes are matched the way arXiv indexes them ("Let's" as "Lets");
+  - MathML in registry titles and `$...$` math in BibTeX titles no longer cause a DOI mismatch;
+  - a prefix added or dropped by the venue ("Position:", "Letter to the Editor—", a tool name before the colon)
+    still matches;
+  - a trailing ", 2020" or ", April 2025" in a title is not searched.
+- Books, theses and technical reports that can't be found are reported as info, not warnings: they are often not
+  indexed.
 
 ## 0.1.1 — 2026-12-22
 
