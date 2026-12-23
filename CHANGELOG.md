@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.2 — 2026-12-23
 
 - ICML 2027: the AI Disclosure Statement may come before or after the references (the generative-AI policy allows
   both), so its placement is no longer warned about.
