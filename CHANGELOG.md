@@ -1,10 +1,11 @@
 # Changelog
 
-## Unreleased
+## 0.1.3 — 2026-12-24
 
 - `--check-authors` (experimental, off by default): warns when a verified reference's author list differs from
   the matched record by more than one author or by more than 20% of the authors, ARR's rule for a severe
   citation problem. The warning asks you to check which version of the paper you cite.
+- PyPI description and keywords now name ICML 2027, ACL Rolling Review and reference checking.
 - ACL (A4 venues): a warning when `\documentclass` asks for `letterpaper`.
 
 ## 0.1.2 — 2026-12-23

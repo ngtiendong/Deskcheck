@@ -42,7 +42,7 @@ uvx deskcheck path/to/paper/          # or: pipx run deskcheck path/to/paper/
 
 ```text
 $ deskcheck examples/broken-paper --offline
-deskcheck 0.1.2 · ICML 2027
+deskcheck 0.1.3 · ICML 2027
 
 ✗ [anonymity] Link to a public code repository: https://github.com/janedoe/tiny-scaling (main.tex:22)
 ✗ [anonymity] Acknowledgements section in a submission. (main.tex:25)
