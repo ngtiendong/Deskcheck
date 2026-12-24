@@ -16,10 +16,10 @@ BibTeX entry against the original publication.
 
 Only with `--check-authors` (experimental, off by default). For each reference that was verified, it compares
 the BibTeX author list with the author list of the matched record in Crossref, DataCite, OpenAlex or arXiv. It
-warns only when more than one author and more than 20% of the authors differ, the level that ACL Rolling Review
-calls a severe citation problem (https://aclrollingreview.org/references). A list that ends with "and others"
-is compared only for the names it lists. Versions of a paper can have different author lists, so check the
-version you cite before changing anything. The check makes one more request per verified reference.
+follows ACL Rolling Review's rule for a severe citation problem (https://aclrollingreview.org/references): it
+warns when more than one author or more than 20% of the authors differ. A list that ends with "and others"
+is compared only for the names it lists. ARR counts a list that matches another version of the paper as a mild
+problem, so check which version you cite before changing anything. The check makes one more request per verified reference.
 
 ## What leaves my machine?
 

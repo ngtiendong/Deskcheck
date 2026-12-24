@@ -3,7 +3,8 @@
 ## Unreleased
 
 - `--check-authors` (experimental, off by default): warns when a verified reference's author list differs from
-  the matched record by more than one author and more than 20%, ARR's threshold for a severe citation problem.
+  the matched record by more than one author or by more than 20% of the authors, ARR's rule for a severe
+  citation problem. The warning asks you to check which version of the paper you cite.
 - ACL (A4 venues): a warning when `\documentclass` asks for `letterpaper`.
 
 ## 0.1.2 — 2026-12-23

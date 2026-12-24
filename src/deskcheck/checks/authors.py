@@ -1,8 +1,9 @@
 """Optional author-list check (--check-authors, experimental).
 
 ACL Rolling Review treats "more than 1 author or more than 20% of the authors listed incorrectly" as a severe
-citation problem (https://aclrollingreview.org/references). We flag only when both hold, so that one misspelled
-name or a different version of the paper does not raise a warning."""
+citation problem (https://aclrollingreview.org/references). We follow that rule: either condition is enough.
+ARR counts author lists that match another version of the paper as mild, so a finding asks the author to check
+the version they cite rather than calling the list wrong."""
 from __future__ import annotations
 
 import json
@@ -105,7 +106,8 @@ def compare(bib_field: str, record: List[str]) -> Optional[Tuple[int, int, List[
 
 
 def is_severe(wrong: int, total: int) -> bool:
-    return wrong > 1 and wrong / total > 0.20
+    """ARR: more than 1 author OR more than 20% of the authors listed incorrectly."""
+    return wrong > 1 or wrong / total > 0.20
 
 
 def _json(fetch, url):

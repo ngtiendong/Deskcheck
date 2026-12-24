@@ -40,17 +40,17 @@ def test_truncated_list_not_counted():
 def test_thresholds():
     record = ["A One", "B Two", "C Three", "D Four", "E Five"]
     one = "A One and B Two and C Three and D Four and X Other"
-    assert compare(one, record)[0] == 1 and not is_severe(*compare(one, record)[:2])  # one author replaced
+    assert compare(one, record)[0] == 1 and not is_severe(*compare(one, record)[:2])  # 1 of 5 = 20%, not more
     two = "A One and B Two and C Three and Y Else and X Other"
     w, total = compare(two, record)[:2]
     assert w == 2 and is_severe(w, total)
 
 
-def test_one_wrong_of_many_is_not_severe():
+def test_two_wrong_of_many_is_severe():
     record = [f"Ann {chr(97 + i) * 3}son" for i in range(12)]
     bib = " and ".join(record[:10] + ["Someone Else", "Other Person"])
     w, total = compare(bib, record)[:2]
-    assert w == 2 and not is_severe(w, total)  # 2 of 12 is under 20%
+    assert w == 2 and is_severe(w, total)  # 2 of 12 is under 20%, but more than one author
 
 
 def _project(tmp_path, author):
@@ -77,7 +77,8 @@ def test_check_authors_flag(tmp_path):
     ctx = Context(rules=load_rules("aclarr2027"), project=project, network=True, fetch=_fetch(seen),
                   check_authors=True)
     finding, = citations.run(ctx)
-    assert "author list differs from Crossref" in finding.message and "aclrollingreview.org/references" in finding.hint
+    assert "check the author list: it differs from Crossref" in finding.message
+    assert "aclrollingreview.org/references" in finding.hint
 
 
 def test_check_authors_off_makes_no_extra_request(tmp_path):
@@ -91,3 +92,17 @@ def test_check_authors_off_makes_no_extra_request(tmp_path):
 def test_no_author_in_common_is_not_compared():
     # a different paper with a similar title, not a wrong author list
     assert compare("He, Kaiming and Zhang, Xiangyu and Ren, Shaoqing", ["Muhammad Shafiq", "Zhaoquan Gu"]) is None
+
+
+def test_arr_or_rule_boundaries():
+    # more than 1 author: 2 wrong is severe at any list size, 1 wrong is not by count
+    assert is_severe(2, 15) and is_severe(2, 50)
+    # more than 20%: 1 of 4 (25%) and 1 of 3 are severe, 1 of 5 (exactly 20%) and 1 of 10 are not
+    assert is_severe(1, 4) and is_severe(1, 3)
+    assert not is_severe(1, 5) and not is_severe(1, 10)
+    assert not is_severe(0, 3)
+
+
+def test_one_wrong_of_three_flags():
+    w, total = compare("Ann Lee and Bo Chen and Cy Park", ["Ann Lee", "Bo Chen", "Cy Diaz"])[:2]
+    assert (w, total) == (1, 3) and is_severe(w, total)

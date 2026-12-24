@@ -36,7 +36,8 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--compile", action="store_true", help="run latexmk first to build the PDF")
     p.add_argument("--offline", action="store_true", help="skip reference lookups (no network)")
     p.add_argument("--check-authors", action="store_true",
-                   help="experimental: also compare BibTeX author lists with the matched record (off by default)")
+                   help="experimental, off by default: warn when a BibTeX author list differs from the matched record "
+                   "by more than 1 author or more than 20%% of the authors (ACL ARR's rule)")
     p.add_argument("--only", help="comma-separated checks to run: " + ",".join(ALL))
     p.add_argument("--format", choices=("text", "json", "github", "sarif"), default="text",
                    help="output format (default: text)")

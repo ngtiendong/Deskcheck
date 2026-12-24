@@ -73,8 +73,9 @@ deskcheck [PATH] [--venue VENUE] [--short] [--pdf FILE] [--compile] [--offline] 
 deskcheck detects the venue from the LaTeX style file and falls back to ICML 2027 if there is no unique match.
 
 `--check-authors` (experimental, off by default) also compares each verified reference's BibTeX author list with
-the record it matched, and warns only when more than one author and more than 20% of the authors differ, the
-level that [ARR calls severe](https://aclrollingreview.org/references).
+the record it matched. It follows [ARR's severe rule](https://aclrollingreview.org/references): it warns when more
+than one author **or** more than 20% of the authors differ. ARR counts a list that matches another version of the
+paper as mild, so the warning asks you to check which version you cite.
 
 Output defaults to plain text. Use `--format json` (or `--json`) for structured output,
 `--format github` for GitHub Actions annotations, or `--format sarif > results.sarif` for SARIF 2.1.0.

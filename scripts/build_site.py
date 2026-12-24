@@ -307,7 +307,9 @@ arXiv id. Looks up DOIs in Crossref and DataCite. It also tries DBLP, but DBLP's
 <tr><td>Identifier leads to another paper</td><td>Flags a DOI whose registered title differs from the title
 in your entry.</td></tr>
 <tr><td>Wrong authors</td><td>Optional: <code>--check-authors</code> compares your author list with the record
-that matched. It is experimental and off by default.</td></tr>
+that matched and warns, as ARR's rule says, when more than one author or more than 20% of the authors differ.
+It is experimental and off by default. A list that matches another version of the paper is mild for ARR,
+so check which version you cite.</td></tr>
 <tr><td>Citation misstates the source</td><td>Not checked. A person has to read the source.</td></tr>
 </tbody></table>
 <p>“Could not verify” means that no database returned a match. It is not proof that something is wrong:

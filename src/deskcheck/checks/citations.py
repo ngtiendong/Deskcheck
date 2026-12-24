@@ -226,11 +226,12 @@ def _author_findings(e: dict, detail: str, fetch) -> List[Finding]:
     if extra:
         parts.append("missing from the .bib: " + ", ".join(extra[:4]) + (" …" if len(extra) > 4 else ""))
     return [Finding("citations", "warning",
-                    f"[{e['ID']}] author list differs from {source} ({wrong} of {total} authors): " + "; ".join(parts),
+                    f"[{e['ID']}] check the author list: it differs from {source} ({wrong} of {total} authors): "
+                    + "; ".join(parts),
                     file=e.get("_file"),
-                    hint="ARR treats more than one wrong author as a severe citation problem: "
-                    f"{author_check.ARR_REFERENCES}. Versions of a paper can have different author lists; "
-                    "check the version you cite.")]
+                    hint="ARR treats more than 1 author or more than 20% of the authors listed incorrectly as "
+                    f"severe, but a list that matches another version of the paper as mild: "
+                    f"{author_check.ARR_REFERENCES}. Check which version you cite.")]
 
 
 def run(ctx: Context) -> List[Finding]:
