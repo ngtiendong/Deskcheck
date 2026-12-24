@@ -47,6 +47,10 @@ def run(ctx: Context) -> List[Finding]:
                 f, ln = proj.locate(m.start())
                 out.append(Finding("style", "error", "Document class uses a4paper; the venue requires US letter.",
                                    file=f, line=ln))
+            if "letterpaper" in m.group(1) and ctx.rules.get("paper_size") == "a4":
+                f, ln = proj.locate(m.start())
+                out.append(Finding("style", "warning", "Document class asks for letterpaper; the venue requires A4.",
+                                   file=f, line=ln, hint="Remove letterpaper and check the PDF page size."))
         for m in re.finditer(r"\\usepackage\s*(\[[^\]]*\])?\s*\{geometry\}|\\(?:new)?geometry\s*\{", proj.text):
             f, ln = proj.locate(m.start())
             out.append(Finding("style", "warning", "geometry changes page margins set by the style file.",

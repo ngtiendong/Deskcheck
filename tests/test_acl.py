@@ -77,3 +77,9 @@ def test_a4_required(tmp_path):
     assert not check(blank_pdf(tmp_path, 595, 842), "--only", "style")
     error, = check(blank_pdf(tmp_path, 612, 792), "--only", "style")
     assert error.severity == "error" and "not A4" in error.message
+
+
+def test_letterpaper_option_warned(paper):
+    paper.write_text(paper.read_text().replace("[11pt]", "[11pt,letterpaper]"))
+    warning, = check(paper, "--only", "style")
+    assert warning.severity == "warning" and "A4" in warning.message
