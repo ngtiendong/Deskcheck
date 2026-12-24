@@ -36,8 +36,16 @@ It also prints how many days are left until the next deadline.
 
 ## Quick start
 
+Run it on your LaTeX folder (needs [uv](https://docs.astral.sh/uv/); `pipx run deskcheck` works too):
+
 ```bash
-uvx deskcheck path/to/paper/          # or: pipx run deskcheck path/to/paper/
+uvx deskcheck path/to/paper/
+```
+
+No paper at hand? Try the example paper, which has a dozen problems on purpose, without sending anything online:
+
+```bash
+git clone https://github.com/ngtiendong/Deskcheck && uvx deskcheck Deskcheck/examples/broken-paper --offline
 ```
 
 ```text
@@ -88,7 +96,7 @@ Exit code is `1` if there is any error (`--strict`: any warning), so it works in
 # .pre-commit-config.yaml
 repos:
   - repo: https://github.com/ngtiendong/Deskcheck
-    rev: v0.1.0
+    rev: v0.1.3
     hooks:
       - id: deskcheck
         args: [--venue, icml2027]   # runs offline; checks the whole project when a .tex or .bib changes
@@ -123,7 +131,8 @@ Each venue's YAML file links to its sources. Use your own with `--venue path/to/
 
 - **Claude Code / Codex / Cursor:** copy [`skills/deskcheck`](skills/deskcheck) into your skills folder
   (`~/.claude/skills/`, `.codex/skills/`, `.cursor/skills/`). Then ask "check my paper for desk-reject issues".
-- **GitHub Action** (for Overleaf projects synced to GitHub):
+- **GitHub Action** (for Overleaf projects synced to GitHub). A complete workflow to copy is in
+  [`examples/github-workflow/deskcheck.yml`](examples/github-workflow/deskcheck.yml):
 
 ```yaml
 - uses: actions/checkout@v4
