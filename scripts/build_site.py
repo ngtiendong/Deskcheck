@@ -651,6 +651,17 @@ deskcheck paper/</code></pre>
 <p>Keep the compiled PDF beside the main <code>.tex</code> file, supply it with <code>--pdf</code>
 or use <code>--compile</code> with latexmk. deskcheck detects the venue from your style file.
 Use <code>--venue</code> to select it yourself.</p>
+<h2>GitHub Action</h2>
+<p>For a paper kept in a GitHub repository, for example an Overleaf project synced to GitHub, the
+<a href="https://github.com/marketplace/actions/desk-reject-check-for-latex-papers">deskcheck Action on
+GitHub Marketplace</a> runs the same checks on every push and shows each problem on the commit.</p>
+<pre><code>- uses: actions/checkout@v4
+- uses: ngtiendong/Deskcheck@v0.1.4
+  with:
+    path: .
+    args: --offline</code></pre>
+<p>A complete workflow file to copy is in
+<a href="https://github.com/ngtiendong/Deskcheck/blob/main/examples/github-workflow/deskcheck.yml">examples/github-workflow/deskcheck.yml</a>.</p>
 <h2>What deskcheck checks</h2>
 <table><thead><tr><th>Check</th><th>What it catches</th></tr></thead>
 <tbody>

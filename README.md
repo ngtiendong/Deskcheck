@@ -13,6 +13,7 @@ Guides: [ICML 2027 checklist](https://ngtiendong.github.io/Deskcheck/icml-2027-c
 [![CI](https://github.com/ngtiendong/Deskcheck/actions/workflows/ci.yml/badge.svg)](https://github.com/ngtiendong/Deskcheck/actions/workflows/ci.yml)
 [![PyPI](https://img.shields.io/pypi/v/deskcheck)](https://pypi.org/project/deskcheck/)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
+[![GitHub Marketplace](https://img.shields.io/badge/Marketplace-Desk--reject%20check-blue?logo=github)](https://github.com/marketplace/actions/desk-reject-check-for-latex-papers)
 
 [中文说明](README_zh.md)
 

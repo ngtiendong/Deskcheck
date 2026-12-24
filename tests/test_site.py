@@ -226,3 +226,10 @@ def test_guides_with_real_output(site, filename, title, sources, output):
     for page in (ICML, ACL):
         assert page in doc.links
     assert "real output of deskcheck 0.1.3" in html
+
+
+
+def test_home_links_marketplace(site):
+    html = (site / "index.html").read_text()
+    assert "github.com/marketplace/actions/desk-reject-check-for-latex-papers" in html
+    assert "ngtiendong/Deskcheck@v0.1.4" in html
