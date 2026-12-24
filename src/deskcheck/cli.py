@@ -35,6 +35,8 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--pdf", help="compiled PDF (default: <main>.pdf next to the main .tex)")
     p.add_argument("--compile", action="store_true", help="run latexmk first to build the PDF")
     p.add_argument("--offline", action="store_true", help="skip reference lookups (no network)")
+    p.add_argument("--check-authors", action="store_true",
+                   help="experimental: also compare BibTeX author lists with the matched record (off by default)")
     p.add_argument("--only", help="comma-separated checks to run: " + ",".join(ALL))
     p.add_argument("--format", choices=("text", "json", "github", "sarif"), default="text",
                    help="output format (default: text)")
@@ -67,7 +69,8 @@ def run(args) -> Report:
         if "short" not in limits:
             raise SystemExit(f"Venue '{venue}' has no short-paper limit for --short.")
         limits["main_body"] = limits["short"]
-    ctx = Context(rules=rules, project=project, network=not args.offline)
+    ctx = Context(rules=rules, project=project, network=not args.offline,
+                  check_authors=getattr(args, "check_authors", False))
     if project is None:
         ctx.pdf = path
     elif args.compile:

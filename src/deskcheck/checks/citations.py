@@ -16,6 +16,7 @@ from ..bib import load_bibs
 from ..context import Context
 from ..findings import Finding
 from ..net import Cache, RateLimited, http_get
+from . import authors as author_check
 
 MATCH = 0.90
 ARXIV_ID_RE = re.compile(r"(\d{4}\.\d{4,5})(v\d+)?")
@@ -210,6 +211,28 @@ def verify(entry: dict, fetch: Callable[[str], Optional[str]]) -> Tuple[str, str
     return "unverified", "not found in Crossref, OpenAlex, DBLP or arXiv"
 
 
+def _author_findings(e: dict, detail: str, fetch) -> List[Finding]:
+    try:
+        source, record = author_check.record_authors(fetch, detail, norm(search_title(e["title"])), similar, MATCH)
+    except (ConnectionError, ValueError):
+        return []
+    result = author_check.compare(e["author"], [r for r in record if r])
+    if not result or not author_check.is_severe(result[0], result[1]):
+        return []
+    wrong, total, missing, extra = result
+    parts = []
+    if missing:
+        parts.append("not in the record: " + ", ".join(missing[:4]) + (" …" if len(missing) > 4 else ""))
+    if extra:
+        parts.append("missing from the .bib: " + ", ".join(extra[:4]) + (" …" if len(extra) > 4 else ""))
+    return [Finding("citations", "warning",
+                    f"[{e['ID']}] author list differs from {source} ({wrong} of {total} authors): " + "; ".join(parts),
+                    file=e.get("_file"),
+                    hint="ARR treats more than one wrong author as a severe citation problem: "
+                    f"{author_check.ARR_REFERENCES}. Versions of a paper can have different author lists; "
+                    "check the version you cite.")]
+
+
 def run(ctx: Context) -> List[Finding]:
     proj = ctx.project
     if proj is None:
@@ -254,6 +277,8 @@ def run(ctx: Context) -> List[Finding]:
         for e, (status, detail) in pool.map(work, todo):
             stats[status] = stats.get(status, 0) + 1
             where = e.get("_file")
+            if status == "verified" and ctx.check_authors and e.get("author"):
+                out += _author_findings(e, detail, fetch)
             if status == "unverified" and e.get("ENTRYTYPE") in UNINDEXED_TYPES:
                 out.append(Finding("citations", "info", f"Could not verify [{e['ID']}] '{e['title']}' "
                                    f"(@{e['ENTRYTYPE']}: often not indexed)", file=where,

@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- `--check-authors` (experimental, off by default): warns when a verified reference's author list differs from
+  the matched record by more than one author and more than 20%, ARR's threshold for a severe citation problem.
+- ACL (A4 venues): a warning when `\documentclass` asks for `letterpaper`.
+
 ## 0.1.2 — 2026-12-23
 
 - ICML 2027: the AI Disclosure Statement may come before or after the references (the generative-AI policy allows

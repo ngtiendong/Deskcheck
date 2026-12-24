@@ -14,6 +14,7 @@ class Context:
     pdf: Optional[Path] = None
     network: bool = True
     fetch: Optional[object] = None   # injectable HTTP getter (tests)
+    check_authors: bool = False      # --check-authors (experimental)
     extras: dict = field(default_factory=dict)
 
     def source(self, key: str) -> str:
