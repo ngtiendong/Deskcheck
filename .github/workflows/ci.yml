@@ -21,3 +21,17 @@ jobs:
       - name: Example paper must fail
         run: |
           if deskcheck examples/broken-paper --offline; then echo "expected errors"; exit 1; fi
+  action:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run the action on the example paper
+        id: run
+        continue-on-error: true
+        uses: ./
+        with:
+          path: examples/broken-paper
+          args: --offline
+      - name: The example paper must fail
+        if: steps.run.outcome != 'failure'
+        run: echo "expected the action to report errors"; exit 1

@@ -1,5 +1,5 @@
-name: deskcheck
-description: Find what gets your ML paper desk-rejected before reviewers do.
+name: Desk-reject check for LaTeX papers
+description: Check a LaTeX paper for ICML 2027 and ACL ARR desk-reject problems, including references that can't be verified.
 branding:
   icon: check-square
   color: blue

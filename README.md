@@ -126,10 +126,12 @@ Each venue's YAML file links to its sources. Use your own with `--venue path/to/
 - **GitHub Action** (for Overleaf projects synced to GitHub):
 
 ```yaml
-- uses: ngtiendong/Deskcheck@v0
+- uses: actions/checkout@v4
+- uses: ngtiendong/Deskcheck@v0.1.3
   with:
     path: .
-    venue: icml2027
+    venue: icml2027   # or aclarr2027; leave out to detect it from the style file
+    args: --offline   # optional; drop it to look references up online
 ```
 
 ## Not affiliated
