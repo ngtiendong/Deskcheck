@@ -233,3 +233,10 @@ def test_home_links_marketplace(site):
     html = (site / "index.html").read_text()
     assert "github.com/marketplace/actions/desk-reject-check-for-latex-papers" in html
     assert "ngtiendong/Deskcheck@v0.1.4" in html
+
+
+def test_google_verification_only_on_home(site):
+    tag = '<meta name="google-site-verification" content="YrjKmActByWHpi9GXZGpNHXj1Pp4v7SQe2s522-IRHk" />'
+    home = (site / "index.html").read_text()
+    assert tag in home.split("</head>")[0]
+    assert all(tag not in f.read_text() for f in site.glob("*.html") if f.name != "index.html")

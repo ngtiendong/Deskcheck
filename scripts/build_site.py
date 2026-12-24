@@ -712,6 +712,10 @@ def pages():
     ]
 
 
+# Google Search Console ownership check for https://ngtiendong.github.io/Deskcheck/ (home page only).
+GOOGLE_VERIFICATION = '<meta name="google-site-verification" content="YrjKmActByWHpi9GXZGpNHXj1Pp4v7SQe2s522-IRHk" />'
+
+
 def render(page, site):
     nav = []
     for item in site:
@@ -733,7 +737,8 @@ def render(page, site):
             "offers": {"@type": "Offer", "price": 0, "priceCurrency": "USD"},
             "license": LICENSE, "url": page.url, "downloadUrl": PYPI,
         }
-        extra = f'<script type="application/ld+json">{json.dumps(data)}</script>'
+        extra = (GOOGLE_VERIFICATION + "\n"
+                 + f'<script type="application/ld+json">{json.dumps(data)}</script>')
         illustration = (ROOT / "docs/manuscript.svg").read_text(encoding="utf-8")
     elif page.path == "404.html":
         # GitHub Pages serves the error document at arbitrary nested paths.
