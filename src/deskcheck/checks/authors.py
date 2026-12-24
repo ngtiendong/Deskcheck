@@ -18,7 +18,14 @@ PARTICLES = {"van", "von", "der", "den", "de", "del", "della", "di", "da", "le",
 MAX_RECORD_AUTHORS = 50
 
 
+LATEX_LETTERS = {r"\AA": "A", r"\aa": "a", r"\O": "O", r"\o": "o", r"\AE": "AE", r"\ae": "ae", r"\OE": "OE",
+                 r"\oe": "oe", r"\ss": "ss", r"\L": "L", r"\l": "l", r"\i": "i", r"\j": "j"}
+# two-letter commands also when glued to the next letters, as in "\AAstr\"om" from some exports
+LATEX_LETTER_RE = re.compile(r"\\(AA|aa|AE|ae|OE|oe|ss|(?:O|o|L|l|i|j)(?![a-zA-Z]))\s*")
+
+
 def _ascii(s: str) -> str:
+    s = LATEX_LETTER_RE.sub(lambda m: LATEX_LETTERS["\\" + m.group(1)], s)
     s = re.sub(r"\\[a-zA-Z]+\s*|\\[^a-zA-Z\s]", "", s)  # \"{o} -> {o}, \'e -> e
     s = s.replace("{", "").replace("}", "")
     s = unicodedata.normalize("NFKD", s).encode("ascii", "ignore").decode()
@@ -67,18 +74,18 @@ def name_key(name: str) -> Tuple[str, str]:
     return family, (given[0][0] if given else "")
 
 
-def _match(bib: Tuple[str, str], record: List[Tuple[str, str]], full: List[str]) -> Optional[int]:
+def _match(bib: Tuple[str, str], record: List[Tuple[str, str]], full: List[str], used: set) -> Optional[int]:
     fam, ini = bib
     if not fam:
         return None
-    hits = [i for i, (f, _) in enumerate(record) if f == fam]
+    hits = [i for i, (f, _) in enumerate(record) if f == fam and i not in used]
     if len(hits) > 1 and ini:
         hits = [i for i in hits if record[i][1] in ("", ini)] or hits
     if hits:
         return hits[0]
     # display names such as "Pedro Domingos" or a family name written differently ("Zhang-Li")
     for i, name in enumerate(full):
-        if len(fam) >= 4 and fam in re.sub(r"[^a-z]", "", name):
+        if i not in used and len(fam) >= 4 and fam in re.sub(r"[^a-z]", "", name):
             return i
     return None
 
@@ -92,8 +99,8 @@ def compare(bib_field: str, record: List[str]) -> Optional[Tuple[int, int, List[
     full = [_ascii(n).lower() for n in record]
     used, missing = set(), []
     for n in names:
-        i = _match(name_key(n), rec_keys, full)
-        if i is None or i in used:
+        i = _match(name_key(n), rec_keys, full, used)
+        if i is None:
             missing.append(n)
         else:
             used.add(i)

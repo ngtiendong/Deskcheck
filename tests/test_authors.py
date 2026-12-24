@@ -106,3 +106,11 @@ def test_arr_or_rule_boundaries():
 def test_one_wrong_of_three_flags():
     w, total = compare("Ann Lee and Bo Chen and Cy Park", ["Ann Lee", "Bo Chen", "Cy Diaz"])[:2]
     assert (w, total) == (1, 3) and is_severe(w, total)
+
+
+def test_latex_letters_and_shared_family_names():
+    assert name_key(r"\AA{}str\"om, Christofer")[0] == name_key("Christofer Åström")[0] == "astrom"
+    assert name_key(r"Ma{\l}gorzata {\O}stergaard")[0] == "ostergaard"
+    bib = r"Guo, Yuming and Tong, Shilu and Guo, Yue-Liang Leon and \AAstr\"om, Christofer"
+    record = ["Yuming Guo", "Shilu Tong", "Yue-Liang Leon Guo", "Christofer Åström"]
+    assert compare(bib, record)[0] == 0
