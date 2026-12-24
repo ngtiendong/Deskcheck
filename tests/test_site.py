@@ -80,7 +80,8 @@ def test_pages_and_sitemap(site):
         assert doc.meta["og:image:alt"] and doc.meta["twitter:image:alt"] == doc.meta["og:image:alt"]
         assert all(img.get("alt", "").strip() for img in doc.images), path.name
         checked = re.search(r"Last checked against the official source: (\d{4}-\d\d-\d\d)", html)[1]
-        expected[url] = date.fromisoformat(checked).isoformat()
+        if path.name != "404.html":
+            expected[url] = date.fromisoformat(checked).isoformat()
         assert "<code>uvx deskcheck paper/</code>" in html
         assert ("deskcheck is an independent open-source tool, not affiliated with ICML, ACL, "
                 "ACL Rolling Review or OpenReview.") in html.split("<footer>")[1]

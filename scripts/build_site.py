@@ -794,7 +794,8 @@ def build(out):
     urls = []
     for page in site:
         (out / page.path).write_text(render(page, site), encoding="utf-8")
-        urls.append(f"<url><loc>{page.url}</loc><lastmod>{page.checked}</lastmod></url>")
+        if page.path != "404.html":  # the error page is noindex, so it stays out of the sitemap
+            urls.append(f"<url><loc>{page.url}</loc><lastmod>{page.checked}</lastmod></url>")
     sitemap = '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' + "\n".join(urls) + "\n</urlset>\n"
     (out / "sitemap.xml").write_text(sitemap, encoding="utf-8")
     (out / "robots.txt").write_text(f"User-agent: *\nAllow: /\nSitemap: {BASE}sitemap.xml\n", encoding="utf-8")
