@@ -129,7 +129,9 @@ Each venue's YAML file links to its sources. Use your own with `--venue path/to/
 
 ## Use it from your AI coding agent
 
-- **Claude Code / Codex / Cursor:** copy [`skills/deskcheck`](skills/deskcheck) into your skills folder
+- **Claude Code plugin:** `claude plugin marketplace add ngtiendong/Deskcheck`, then
+  `claude plugin install deskcheck@deskcheck`.
+- **Codex / Cursor / Claude Code without plugins:** copy [`skills/deskcheck`](skills/deskcheck) into your skills folder
   (`~/.claude/skills/`, `.codex/skills/`, `.cursor/skills/`). Then ask "check my paper for desk-reject issues".
 - **GitHub Action** (for Overleaf projects synced to GitHub). A complete workflow to copy is in
   [`examples/github-workflow/deskcheck.yml`](examples/github-workflow/deskcheck.yml):

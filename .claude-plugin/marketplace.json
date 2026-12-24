@@ -1,0 +1,16 @@
+{
+  "name": "deskcheck",
+  "owner": {
+    "name": "deskcheck contributors"
+  },
+  "metadata": {
+    "description": "The deskcheck plugin: desk-reject checks for LaTeX papers."
+  },
+  "plugins": [
+    {
+      "name": "deskcheck",
+      "source": "./",
+      "description": "Check a LaTeX paper for desk-reject problems before ICML 2027 or ACL ARR."
+    }
+  ]
+}
