@@ -102,3 +102,5 @@ footer { border-top: 1px solid var(--line); padding: 1.6rem 0 }
   table { font-size: .95rem }
   th, td { padding: .5em .35em }
 }
+h3 { font-size: 1.2rem; margin: 1.4em 0 .4em }
+.related { clear: both; margin-top: 3rem }

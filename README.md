@@ -1,8 +1,14 @@
 # deskcheck
 
-[Documentation and submission checklists](https://ngtiendong.github.io/Deskcheck/)
+**deskcheck is a command-line checker for LaTeX papers. It finds desk-reject problems before you submit to
+ICML 2027 or ACL 2027 (ACL Rolling Review):** page limit, required sections, anonymity leaks, hidden
+prompt-injection text, and references that can't be verified (ARR's "hallucitations") or whose DOI points to
+another paper.
 
-**Find what gets your ML paper desk-rejected before reviewers do.**
+Guides: [ICML 2027 checklist](https://ngtiendong.github.io/Deskcheck/icml-2027-checklist.html) ·
+[ICML 2027 AI Disclosure Statement](https://ngtiendong.github.io/Deskcheck/icml-2027-ai-disclosure-statement.html) ·
+[ACL 2027 (ARR) checklist](https://ngtiendong.github.io/Deskcheck/acl-2027-arr-checklist.html) ·
+[Check a paper for hallucinated references](https://ngtiendong.github.io/Deskcheck/hallucinated-references-check.html)
 
 [![CI](https://github.com/ngtiendong/Deskcheck/actions/workflows/ci.yml/badge.svg)](https://github.com/ngtiendong/Deskcheck/actions/workflows/ci.yml)
 [![PyPI](https://img.shields.io/pypi/v/deskcheck)](https://pypi.org/project/deskcheck/)
@@ -24,7 +30,7 @@ Most desk-reject reasons are mechanical. `deskcheck` checks them in seconds, loc
 | `anonymity` | `\usepackage[accepted]`, author in PDF metadata, GitHub links, emails, acknowledgements, grant numbers, "our previous work" |
 | `hidden` | White / tiny / transparent text and prompt injection aimed at LLM reviewers, in the LaTeX source |
 | `style` | Wrong style file, wrong paper size, camera-ready option (`[accepted]`, `[final]`), `geometry`, changed margins, heavy `\vspace` squeezing |
-| `citations` | `\cite` keys with no BibTeX entry; every cited reference looked up in Crossref, DataCite, OpenAlex, DBLP and arXiv; DOIs that point to a different paper |
+| `citations` | `\cite` keys with no BibTeX entry; every cited reference looked up in Crossref, OpenAlex and arXiv (DOIs also in DataCite; DBLP when reachable); DOIs that point to a different paper; author lists that differ from the record (`--check-authors`, experimental) |
 
 It also prints how many days are left until the next deadline.
 
@@ -60,11 +66,15 @@ Point it at the folder that holds your `.tex` files. If `main.pdf` sits next to 
 page and metadata checks; otherwise pass `--pdf` or `--compile` (needs `latexmk`).
 
 ```text
-deskcheck [PATH] [--venue VENUE] [--short] [--pdf FILE] [--compile] [--offline]
+deskcheck [PATH] [--venue VENUE] [--short] [--pdf FILE] [--compile] [--offline] [--check-authors]
           [--only pages,sections,...] [--format {text,json,github,sarif}] [--strict]
 ```
 
 deskcheck detects the venue from the LaTeX style file and falls back to ICML 2027 if there is no unique match.
+
+`--check-authors` (experimental, off by default) also compares each verified reference's BibTeX author list with
+the record it matched, and warns only when more than one author and more than 20% of the authors differ, the
+level that [ARR calls severe](https://aclrollingreview.org/references).
 
 Output defaults to plain text. Use `--format json` (or `--json`) for structured output,
 `--format github` for GitHub Actions annotations, or `--format sarif > results.sarif` for SARIF 2.1.0.
@@ -87,8 +97,8 @@ repos:
 
 - **"Could not verify", never "fake".** Databases miss workshop papers, theses and non-English titles. A
   reference that can't be found is a prompt to double-check, not an accusation.
-- **Hidden text is checked in the LaTeX source only, not in PDFs.** Venues watermark reviewer PDFs with hidden
-  prompts of their own; deskcheck will not become a watermark stripper.
+- **Hidden text is checked in the LaTeX source only, not in PDFs.** A venue may add hidden text to reviewer
+  copies; deskcheck will not become a tool for finding or removing it.
 - **Local first.** Reference checks send titles, DOIs or arXiv IDs to Crossref, DataCite, OpenAlex, DBLP
   and arXiv. Use `--offline` to send nothing. Results are cached in `~/.cache/deskcheck`.
   Optional `DESKCHECK_MAILTO` sends your email to Crossref (for its polite pool) and OpenAlex.

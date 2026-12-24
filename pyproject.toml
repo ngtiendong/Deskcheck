@@ -5,12 +5,12 @@ build-backend = "hatchling.build"
 [project]
 name = "deskcheck"
 version = "0.1.2"
-description = "Find what gets your ML paper desk-rejected before reviewers do: page limit, required statements, anonymity leaks, hidden prompts, unverifiable references."
+description = "Check a LaTeX paper for desk-reject problems before ICML 2027 or ACL ARR: page limit, required sections, anonymity leaks, hidden prompts, and references that cannot be verified."
 readme = "README.md"
 license = "MIT"
 requires-python = ">=3.10"
 authors = [{ name = "deskcheck contributors" }]
-keywords = ["latex", "linter", "icml", "neurips", "peer-review", "citations", "anonymity", "desk-reject"]
+keywords = ["latex", "linter", "desk-reject", "icml", "acl", "acl-rolling-review", "peer-review", "citations", "bibtex", "references", "anonymity", "academic-writing"]
 classifiers = [
   "Programming Language :: Python :: 3",
   "Environment :: Console",

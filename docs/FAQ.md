@@ -12,6 +12,15 @@ A lookup can miss a real publication. Databases may omit workshop papers, theses
 titles. If deskcheck can't find a close match, double-check the title and identifiers in your
 BibTeX entry against the original publication.
 
+## Does deskcheck check author lists?
+
+Only with `--check-authors` (experimental, off by default). For each reference that was verified, it compares
+the BibTeX author list with the author list of the matched record in Crossref, DataCite, OpenAlex or arXiv. It
+warns only when more than one author and more than 20% of the authors differ, the level that ACL Rolling Review
+calls a severe citation problem (https://aclrollingreview.org/references). A list that ends with "and others"
+is compared only for the names it lists. Versions of a paper can have different author lists, so check the
+version you cite before changing anything. The check makes one more request per verified reference.
+
 ## What leaves my machine?
 
 deskcheck runs locally. For online reference checks, the only bibliography fields it sends are

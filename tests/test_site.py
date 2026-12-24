@@ -20,7 +20,7 @@ IMAGE = "https://raw.githubusercontent.com/ngtiendong/Deskcheck/main/docs/social
 ICML = "icml-2027-checklist.html"
 ACL = "acl-2027-arr-checklist.html"
 AI = "icml-2027-ai-disclosure-statement.html"
-REFS = "check-latex-references.html"
+REFS = "hallucinated-references-check.html"
 FILES = {"index.html", ICML, ACL, AI, REFS, "faq.html", "404.html"}
 
 
@@ -30,12 +30,15 @@ class Document(HTMLParser):
         self.tags = []
         self.links = []
         self.meta = {}
+        self.images = []
         self.feed(html)
         self.close()
 
     def handle_starttag(self, tag, attrs):
         self.tags.append(tag)
         attrs = dict(attrs)
+        if tag == "img":
+            self.images.append(attrs)
         if "href" in attrs:
             self.links.append(attrs["href"])
         if tag == "meta" and "content" in attrs:
@@ -49,7 +52,7 @@ def site(tmp_path):
 
 
 def test_pages_and_sitemap(site):
-    assert FILES <= {path.name for path in site.glob("*.html")}
+    assert FILES == {path.name for path in site.glob("*.html")}
     assert len(list(site.glob("*.css"))) == 1
     titles = set()
     descriptions = set()
@@ -69,13 +72,25 @@ def test_pages_and_sitemap(site):
         assert doc.meta["og:url"] == url
         assert doc.meta["og:image"] == doc.meta["twitter:image"] == IMAGE
         assert doc.meta["twitter:card"] == "summary_large_image"
-        checked = re.search(r"Last checked: (\d{4}-\d\d-\d\d)", html)[1]
+        assert doc.meta["og:type"] == "website"
+        assert doc.meta["og:title"] == title and doc.meta["og:description"] == description
+        assert doc.meta["og:image:width"] == "1280" and doc.meta["og:image:height"] == "640"
+        assert doc.meta["og:image:alt"] and doc.meta["twitter:image:alt"] == doc.meta["og:image:alt"]
+        assert all(img.get("alt", "").strip() for img in doc.images), path.name
+        checked = re.search(r"Last checked against the official source: (\d{4}-\d\d-\d\d)", html)[1]
         expected[url] = date.fromisoformat(checked).isoformat()
         assert "<code>uvx deskcheck paper/</code>" in html
         assert ("deskcheck is an independent open-source tool, not affiliated with ICML, ACL, "
                 "ACL Rolling Review or OpenReview.") in html.split("<footer>")[1]
-        text = unescape(html).lower()
-        assert not re.search(r"\b(fake|hallucinated)\b", re.sub(r'never ["“]fake["”]', "", text))
+        text = re.sub(r"\s+", " ", unescape(html).lower())
+        # "fake" only appears in the sentence that says deskcheck never uses it.
+        assert not re.search(r"\bfake\b", re.sub(r'never (calls a reference )?["“]fake["”]', "", text))
+        # "hallucinated" only as the name of the topic, never said of a paper or reference.
+        assert not re.search(r"\b(is|are|was|were|been|be) hallucinated\b", text)
+        assert all(m.group(1) for m in re.finditer(r"\bhallucinated\b([ -]references?)?", text))
+        if path.name != "404.html":
+            assert {BASE + p for p in FILES if p not in ("index.html", "404.html", path.name)} <= {
+                urljoin(url, href) for href in doc.links}
         for href in doc.links:
             target = urljoin(url, href)
             if urlsplit(target).netloc == urlsplit(BASE).netloc:
@@ -140,4 +155,44 @@ def test_build_uses_updated_rules(tmp_path):
     path.write_text(text.replace("main_body: 8", "main_body: 11"), encoding="utf-8")
     subprocess.run([sys.executable, script], cwd=tmp_path, check=True)
     page = (tmp_path / "site" / ICML).read_text(encoding="utf-8")
-    assert "11 pages" in page and "Last checked: 2027-01-01" in page
+    assert "11 pages" in page and "Last checked against the official source: 2027-01-01" in page
+
+
+def test_references_page(site):
+    html = (site / REFS).read_text(encoding="utf-8")
+    doc = Document(html)
+    text = re.sub(r"\s+", " ", unescape(html))
+    assert "<title>Check a paper for hallucinated references before ARR</title>" in html
+    assert ("<h1>How to check a paper for hallucinated references before ARR, ACL 2027 and ICML 2027</h1>"
+            in html)
+    assert "Last checked against the official source: 2026-12-24" in html
+    for url in ("https://aclrollingreview.org/references", "https://aclrollingreview.org/cfp",
+                "https://icml.cc/Conferences/2027/AuthorInstructions",
+                "https://icml.cc/Conferences/2027/UseOfGenerativeAIByAuthors",
+                "https://blog.iclr.cc/2026/03/31/a-retrospective-on-the-iclr-2026-review-process/"):
+        assert url in doc.links
+    severe = text.split("Severe")[1].split("Mild")[0]
+    for item in ("does not exist", "leads to a different paper", "more than 20% of the authors",
+                 "misstates what the cited source says"):
+        assert item in severe
+    assert "hallucitations" in text and "779" in text
+    assert "3,232 references from 238 arXiv papers" in text
+    for number in ("3,037", "180", "195 (6.0%)", "121 of the 195"):
+        assert number in text
+    assert "--check-authors" in text and "DESKCHECK_OPENALEX_KEY" in text and "DESKCHECK_MAILTO" in text
+    # The scan section names no paper. The only title on the page is inside the real-output block.
+    outside = re.sub(r"<pre>.*?</pre>", "", html, flags=re.S)
+    for title in ("ImageNet classification", "Attention Is All You Need", "BERT: Pre-training", "Deep Residual"):
+        assert title not in outside
+    assert "deskcheck 0.1.2 · ACL 2027 (ARR)" in html
+
+
+def test_acl_arr_rules(site):
+    html = (site / ACL).read_text(encoding="utf-8")
+    text = re.sub(r"\s+", " ", unescape(html))
+    assert 'href="https://aclrollingreview.org/references"' in html
+    assert f'href="{REFS}"' in html
+    assert "prompt injection" in text and "hallucitations" in text
+    assert "must not add new methods or results" in text
+    assert "Last checked against the official source: 2026-12-24" in html
+    assert not (site / "check-latex-references.html").exists()

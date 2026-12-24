@@ -11,6 +11,7 @@ from urllib.parse import urljoin
 
 import yaml
 
+from deskcheck import __version__
 from deskcheck.rules import available_venues, load_rules
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -18,8 +19,17 @@ BASE = "https://ngtiendong.github.io/Deskcheck/"
 REPO = "https://github.com/ngtiendong/Deskcheck"
 PYPI = "https://pypi.org/project/deskcheck/"
 IMAGE = "https://raw.githubusercontent.com/ngtiendong/Deskcheck/main/docs/social-preview.png"
+IMAGE_ALT = "deskcheck terminal output listing desk-reject problems found in a LaTeX paper for ICML 2027"
+LICENSE = "https://opensource.org/licenses/MIT"
 AI = "icml-2027-ai-disclosure-statement.html"
-REFS = "check-latex-references.html"
+REFS = "hallucinated-references-check.html"
+ARR_REFS = "https://aclrollingreview.org/references"
+ARR_CFP = "https://aclrollingreview.org/cfp"
+ICML_AUTHORS = "https://icml.cc/Conferences/2027/AuthorInstructions"
+ICML_GENAI = "https://icml.cc/Conferences/2027/UseOfGenerativeAIByAuthors"
+ICLR_REVIEW = "https://blog.iclr.cc/2026/03/31/a-retrospective-on-the-iclr-2026-review-process/"
+# Date the site-only ARR text below (references page and ACL call-for-papers rules) was checked.
+ARR_CHECKED = "2026-12-24"
 RUN = '<pre class="command"><code>uvx deskcheck paper/</code></pre>'
 SOURCES = {
     "cfp": "Call for papers",
@@ -40,6 +50,7 @@ class Page:
     description: str
     checked: str
     body: str
+    h1: str = ""
 
     @property
     def url(self):
@@ -69,6 +80,34 @@ def read_venue(venue):
 def source(rules, key):
     href = escape(rules["sources"][key])
     return f'<a class="source" href="{href}">{escape(SOURCES.get(key, key))}</a>'
+
+
+def cite(href, label):
+    return f'<a class="source" href="{escape(href)}">{escape(label)}</a>'
+
+
+# Site-only text for the ACL page. It describes ARR rules; it does not change what the CLI checks.
+ARR_RULES = f"""
+<h2>Rules from the ARR call for papers</h2>
+<p>Checked against the {cite(ARR_CFP, "ARR call for papers")} on {ARR_CHECKED}.</p>
+<table><thead><tr><th>Rule</th><th>Checked by deskcheck</th></tr></thead>
+<tbody>
+<tr><td>References: the call for papers lists “hallucitations” among common reasons for desk rejection.
+ARR explains what counts on its {cite(ARR_REFS, "references page")}. {cite(ARR_CFP, "ARR call for papers")}</td>
+<td>Partly. It looks up each reference, reports those it could not verify and flags DOIs that point
+to another paper. See
+<a href="{REFS}">how to check a paper for hallucinated references</a>.</td></tr>
+<tr><td>Prompt injection: a paper that tries to manipulate machine readers, for example with prompt injection,
+may be desk rejected. All text must be visible and written for human readers.
+{cite(ARR_CFP, "ARR call for papers")}</td>
+<td>Yes, in the LaTeX source: white, tiny or transparent text and text that reads like a prompt
+for an AI reviewer.</td></tr>
+<tr><td>Limitations: the paper needs a dedicated section titled Limitations, placed before the references.
+{cite(ARR_CFP, "ARR call for papers")}</td>
+<td>Yes. It checks that the section exists and comes before the references.</td></tr>
+<tr><td>Limitations must not add new methods or results. {cite(ARR_CFP, "ARR call for papers")}</td>
+<td>No. Read the section yourself.</td></tr>
+</tbody></table>"""
 
 
 def aoe(value):
@@ -135,9 +174,12 @@ def checklist(rules):
         placement_check += f" It skips the placement check for {unordered}."
     ack_check = ", acknowledgements" if anon["forbid_acknowledgements"] else ""
     title = f"{name} submission checklist" + (" and desk-reject reasons" if icml else "")
+    extra, checked = "", rules["checked"]
+    if rules["id"] == "aclarr2027":
+        extra, checked = ARR_RULES, max(checked, ARR_CHECKED)
     return Page(f"{slug}-checklist.html", name, title,
                 f"Check {name} page limits, LaTeX style, required sections, anonymity and AoE deadlines. "
-                "See which issues deskcheck flags automatically.", rules["checked"], f"""
+                "See which issues deskcheck flags automatically.", checked, f"""
 <h2>Page limit and format</h2>
 <ul>
 <li>{pages} {source(rules, length)}</li>
@@ -157,6 +199,7 @@ Check that the destination also protects your identity. {source(rules, review)}<
 <table><thead><tr><th>Event</th><th>Date (AoE)</th></tr></thead><tbody>{deadlines}</tbody></table>
 <h2>Submission notes</h2>
 <ul>{notes}</ul>
+{extra}
 <h2>What deskcheck checks automatically</h2>
 {RUN}
 <ul>
@@ -197,33 +240,128 @@ It is not official policy text.</p>
 [Explain how you checked the outputs, if applicable.]</code></pre>"""
 
 
-REFERENCES = r"""
-<p class="lead">A citation can compile cleanly and still point to the wrong paper. Check both the
-citation key and the publication it identifies.</p>
-<h2>Check the keys locally</h2>
-<p>A renamed BibTeX key can leave <code>\cite{smith2026}</code> pointing to a missing entry.
-Run the local checks to find missing keys without sending any queries.</p>
-<pre><code>uvx deskcheck paper/ --offline</code></pre>
-<p>For each missing key, compare the spelling in your <code>.tex</code> and <code>.bib</code> files.
-Make sure the project loads the bibliography that contains the entry.</p>
-<h2>Look up the cited papers</h2>
-""" + RUN + """
-<p>A copied DOI might belong to another article, or a title may still match an earlier draft.
-deskcheck compares the title with DOI records from Crossref and DataCite. It can also check arXiv IDs
-and search by title through Crossref, OpenAlex, DBLP and arXiv.</p>
-<h2>Read the results</h2>
+# Real output of deskcheck 0.1.2 on a test paper. Keep it verbatim.
+REAL_OUTPUT = """deskcheck 0.1.2 · ACL 2027 (ARR)
+
+✗ [anonymity] Link to a public code repository: https://github.com/janedoe/proj. (main.tex:8)
+✗ [sections] Missing required section: Limitations. (main.tex)
+✗ [style] \\usepackage{acl} without [review] builds the camera-ready version (author names shown, \
+no line numbers). (main.tex:2)
+! [anonymity] Email address in the paper: jane@uni.edu (main.tex:4)
+! [anonymity] 'in our previous work' may reveal authorship. (main.tex:8)
+! [citations] [a] DOI 10.1145/3065386 belongs to 'ImageNet classification with deep convolutional neural networks' \
+(the title itself was found in openalex) (refs.bib)"""
+
+ARR = cite(ARR_REFS, "ARR references page")
+
+REFERENCES = f"""
+<p class="lead">ACL Rolling Review (ARR) now treats some citation problems as grounds for desk rejection.
+This page sums up ARR's rules, shows which ones deskcheck can check, and reports what we found
+when we ran it on recent arXiv papers.</p>
+
+<h2>What ARR counts as a citation problem</h2>
+<p>The {cite(ARR_CFP, "ARR call for papers")} lists “hallucitations” among the common reasons for desk rejection.
+ARR's {cite(ARR_REFS, "references page")} sorts citation problems into three groups.
+We paraphrase it here; it was checked on {ARR_CHECKED}.</p>
+<h3>Severe: chairs may recommend desk rejection</h3>
 <ul>
-<li><strong>DOI mismatch.</strong> Compare the reported title with the paper you meant to cite.
-Copy the correct DOI from the publication, even if a title search found your paper.</li>
-<li><strong>DOI not found.</strong> Check for stray punctuation and confirm the identifier with the publisher.</li>
-<li><strong>Could not verify.</strong> Check the title against the original and add a DOI or arXiv ID if available.
-Databases often miss theses and books. deskcheck says “could not verify”, never “fake”.</li>
+<li>A reference that does not exist. {ARR}</li>
+<li>A link, DOI or other identifier that leads to a different paper. {ARR}</li>
+<li>More than one author, or more than 20% of the authors, listed incorrectly. {ARR}</li>
+<li>A citation that misstates what the cited source says. {ARR}</li>
 </ul>
-<h2>When a service is unavailable</h2>
-<p>OpenAlex shares a free daily budget across users at the same IP address. If it runs out, retry the next day
-or set <code>DESKCHECK_OPENALEX_KEY</code> to a <a href="https://openalex.org/settings/api">free API key</a>.</p>
-<p>DBLP can respond with a bot check. deskcheck reports it as unreachable and uses the other sources.
-Retry skipped lookups after a network error.</p>"""
+<h3>Mild: a warning to fix in the camera-ready version</h3>
+<ul>
+<li>Small typos, as long as the reference still identifies one paper without doubt. {ARR}</li>
+<li>Formatting problems in entries taken from Google Scholar, DBLP or Semantic Scholar. {ARR}</li>
+<li>A URL that looks dead but has a copy on the Wayback Machine. {ARR}</li>
+<li>An author list that matches one of several existing versions of the paper. {ARR}</li>
+<li>A wrong year when several copies of the paper exist. {ARR}</li>
+<li>Formatting errors caused by bugs in reference software such as Zotero, biblatex or BibTeX. {ARR}</li>
+<li>Small inaccuracies in how a source is cited. {ARR}</li>
+</ul>
+<h3>Not a problem</h3>
+<ul>
+<li>Common abbreviations such as “ACL”, and a missing publisher. {ARR}</li>
+</ul>
+<h3>ARR's advice</h3>
+<ul>
+<li>Take BibTeX entries from official sources such as the ACL Anthology, OpenReview or arXiv,
+not from Google Scholar. {ARR}</li>
+<li>Give every reference its authors, year, title, and a URL or identifier. {ARR}</li>
+<li>Do not use AI tools to format references. {ARR}</li>
+<li>Make sure each reference supports the claim it is cited for. {ARR}</li>
+</ul>
+
+<h2>ICML 2027 and other venues</h2>
+<p>ICML 2027's {cite(ICML_AUTHORS, "author instructions")} and its
+{cite(ICML_GENAI, "policy on generative AI")} make authors responsible for their references.</p>
+<p>ICLR 2026 desk-rejected 779 submissions. References that do not exist were one of the reasons.
+{cite(ICLR_REVIEW, "ICLR 2026 review retrospective")}</p>
+
+<h2>What deskcheck checks</h2>
+<table><thead><tr><th>ARR problem</th><th>What deskcheck does</th></tr></thead>
+<tbody>
+<tr><td>Reference does not exist</td><td>Looks up each title in Crossref and OpenAlex, and in arXiv by title or
+arXiv id. Looks up DOIs in Crossref and DataCite. It also tries DBLP, but DBLP's bot check usually blocks it.</td></tr>
+<tr><td>Identifier leads to another paper</td><td>Flags a DOI whose registered title differs from the title
+in your entry.</td></tr>
+<tr><td>Wrong authors</td><td>Optional: <code>--check-authors</code> compares your author list with the record
+that matched. It is experimental and off by default.</td></tr>
+<tr><td>Citation misstates the source</td><td>Not checked. A person has to read the source.</td></tr>
+</tbody></table>
+<p>“Could not verify” means that no database returned a match. It is not proof that something is wrong:
+databases miss many kinds of work. deskcheck never calls a reference “fake”.</p>
+<p>Books, theses and technical reports are often missing from the databases, so deskcheck reports them
+as information only.</p>
+
+<h2>Example output</h2>
+<p>This is real output of deskcheck 0.1.2 on a test paper. The last line shows a DOI that belongs to
+another paper, while the title in the entry was found elsewhere.</p>
+<pre><code>{escape(REAL_OUTPUT, quote=False)}</code></pre>
+
+<h2>What we found in 3,232 references from 238 arXiv papers</h2>
+<p>We ran deskcheck on recent arXiv submissions in cs.LG, cs.CL and cs.CV from December 2026.
+We sampled up to 15 references per paper from its <code>.bib</code> or <code>.bbl</code> file.</p>
+<table><thead><tr><th>Result</th><th>References</th></tr></thead>
+<tbody>
+<tr><td>Verified</td><td>3,037</td></tr>
+<tr><td>Could not verify</td><td>180</td></tr>
+<tr><td>DOI points to another record</td><td>8</td></tr>
+<tr><td>DOI not registered</td><td>7</td></tr>
+<tr><td>Flagged in total</td><td>195 (6.0%)</td></tr>
+</tbody></table>
+<p>The scan also showed matching problems in deskcheck itself. After we fixed them,
+121 of the 195 flagged references were still flagged.</p>
+<p>We checked 30 of those 121 by hand:</p>
+<ul>
+<li>16 were real works missing from the databases: blog posts, model cards, a classic book,
+small workshop proceedings, an old journal and an arXiv paper that had been renamed.</li>
+<li>5 had real problems: 4 placeholder entries left over from LaTeX templates and 1 malformed DOI.</li>
+<li>5 were reading errors in our scan script.</li>
+<li>4 we could not decide.</li>
+</ul>
+<p>Limits of this scan:</p>
+<ul>
+<li>It covers one month of one slice of arXiv.</li>
+<li>It sampled references instead of reading every one.</li>
+<li>It counted <code>.bib</code> entries even when the paper did not cite them.</li>
+<li>The databases miss whole kinds of work, such as blog posts and model cards.</li>
+</ul>
+<p>Most “could not verify” results are gaps in the databases, so read each one before you change anything.
+A DOI that points to another paper is the result most worth fixing.</p>
+
+<h2>How to run it</h2>
+{RUN}
+<ul>
+<li><code>uvx deskcheck paper/ --offline</code> runs only the local checks, such as missing BibTeX keys,
+and sends nothing.</li>
+<li><code>uvx deskcheck paper/ --check-authors</code> also compares author lists (experimental).</li>
+<li>OpenAlex shares a free daily budget across users at the same IP address. If it runs out, retry the next
+day or set <code>DESKCHECK_OPENALEX_KEY</code> to a <a href="https://openalex.org/settings/api">free API key</a>.</li>
+</ul>
+<p>What leaves your machine: reference titles, DOIs and arXiv ids. Your email address is sent to Crossref
+and OpenAlex only if you set <code>DESKCHECK_MAILTO</code>. See the <a href="faq.html">FAQ</a> for details.</p>"""
 
 
 def inline(text):
@@ -262,7 +400,7 @@ def faq(checked):
 
 def home(venues, checked):
     links = "".join(f'<a href="{p.path}">{escape(p.label)} checklist</a>' for p in venues)
-    return Page("index.html", "deskcheck", "deskcheck: desk-reject checker for ML and NLP papers",
+    return Page("index.html", "deskcheck", "Desk-reject checker for LaTeX papers | deskcheck",
                 "Check LaTeX papers for page limits, missing sections, anonymity leaks and citation errors. "
                 "Find ICML and ACL submission checklists and guides.", checked, rf"""
 <p class="lead">Catch missing sections, formatting errors and anonymity leaks in your LaTeX project
@@ -271,7 +409,7 @@ before you submit.</p>
 <div class="directory">
 <section><h2>Submission checklists</h2>{links}</section>
 <section><h2>Guides</h2><a href="{AI}">ICML AI Disclosure Statement</a>
-<a href="{REFS}">Checking LaTeX references</a></section>
+<a href="{REFS}">Checking for hallucinated references</a></section>
 </div>
 <h2>Install and run</h2>
 <p>With <code>uv</code> installed, the command above runs deskcheck directly.
@@ -292,8 +430,9 @@ grant numbers and revealing self-citations.</td></tr>
 in the LaTeX source.</td></tr>
 <tr><td>Style</td><td>Incorrect paper size, package or review options, altered margins and
 excessive negative <code>\vspace</code>.</td></tr>
-<tr><td>Citations</td><td>Missing BibTeX keys, DOI mismatches and titles that need verification
-against Crossref, DataCite, OpenAlex, DBLP or arXiv.</td></tr>
+<tr><td>Citations</td><td>Missing BibTeX keys, DOIs that point to another paper and titles that need
+verification against Crossref, DataCite, OpenAlex, DBLP or arXiv. An optional, experimental author-list check.
+See <a href="{REFS}">how the reference check works</a>.</td></tr>
 </tbody></table>
 <p>Use <code>--offline</code> to skip online lookups.
 See the <a href="faq.html">FAQ</a> for privacy details, venue detection and known limitations.</p>""")
@@ -311,9 +450,10 @@ def pages():
         Page(AI, "AI disclosure", "ICML 2027 AI Disclosure Statement: what to write",
              "Find where to place the required ICML 2027 disclosure, what to include even without substantive "
              "AI use, and a LaTeX template.", icml["checked"], disclosure(icml)),
-        Page(REFS, "References", "How to check LaTeX references before submission",
-             "Find missing BibTeX keys, check titles and DOIs, interpret lookup warnings and use deskcheck offline.",
-             checked, REFERENCES),
+        Page(REFS, "References", "Check a paper for hallucinated references before ARR",
+             "What ACL Rolling Review counts as a citation problem, what deskcheck checks, and what a scan of "
+             "3,232 references from 238 arXiv papers found.", ARR_CHECKED, REFERENCES,
+             "How to check a paper for hallucinated references before ARR, ACL 2027 and ICML 2027"),
         faq(checked),
         Page("404.html", "", "Page not found | deskcheck",
              "Find the deskcheck documentation, venue checklists and guides for disclosures and references.",
@@ -328,15 +468,19 @@ def render(page, site):
             current = ' aria-current="page"' if item == page else ""
             nav.append(f'<a href="{item.path}"{current}>{escape(item.label)}</a>')
     title = escape(page.title)
+    heading = escape(page.h1 or page.title)
     desc = escape(page.description)
+    related = "".join(f'<li><a href="{item.path}">{escape(item.title)}</a></li>'
+                      for item in site if item.label and item != page)
     extra = illustration = ""
     if page.path == "index.html":
         data = {
             "@context": "https://schema.org", "@type": "SoftwareApplication",
-            "name": "deskcheck", "applicationCategory": "DeveloperApplication",
-            "operatingSystem": "macOS, Linux, Windows",
+            "name": "deskcheck", "description": page.description,
+            "applicationCategory": "DeveloperApplication",
+            "operatingSystem": "macOS, Linux, Windows", "softwareVersion": __version__,
             "offers": {"@type": "Offer", "price": 0, "priceCurrency": "USD"},
-            "url": page.url, "downloadUrl": PYPI,
+            "license": LICENSE, "url": page.url, "downloadUrl": PYPI,
         }
         extra = f'<script type="application/ld+json">{json.dumps(data)}</script>'
         illustration = (ROOT / "docs/manuscript.svg").read_text(encoding="utf-8")
@@ -358,20 +502,25 @@ def render(page, site):
 <meta property="og:description" content="{desc}">
 <meta property="og:url" content="{page.url}">
 <meta property="og:image" content="{IMAGE}">
+<meta property="og:image:width" content="1280">
+<meta property="og:image:height" content="640">
+<meta property="og:image:alt" content="{IMAGE_ALT}">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="{title}">
 <meta name="twitter:description" content="{desc}">
 <meta name="twitter:image" content="{IMAGE}">
+<meta name="twitter:image:alt" content="{IMAGE_ALT}">
 <link rel="stylesheet" href="site.css">
 </head>
 <body>
 <header><nav aria-label="Documentation">{"".join(nav)}</nav></header>
 <main>
 {illustration}
-<div class="date">Last checked: {page.checked}</div>
-<h1>{title}</h1>
+<div class="date">Last checked against the official source: {page.checked}</div>
+<h1>{heading}</h1>
 {page.body}
 {command}
+<aside class="related"><h2>Related pages</h2><ul>{related}</ul></aside>
 </main>
 <footer>
 <a href="{REPO}">GitHub</a> · <a href="{PYPI}">PyPI</a>
