@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- After a run with no errors, a person at a terminal sees one line inviting a GitHub star and false-positive
+  reports. Never shown in CI, in piped output or in json/github/sarif; hide it with `--no-tip` or
+  `DESKCHECK_NO_TIP=1`.
+
 ## 0.1.4 — 2026-12-24
 
 - GitHub Action renamed to "Desk-reject check for LaTeX papers" so it can be listed on GitHub Marketplace

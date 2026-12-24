@@ -44,6 +44,8 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--json", dest="format", action="store_const", const="json", help="alias for --format json")
     p.add_argument("--strict", action="store_true", help="exit 1 on warnings too")
     p.add_argument("--no-color", action="store_true")
+    p.add_argument("--no-tip", action="store_true",
+                   help="do not print the one-line note about starring or reporting false positives")
     p.add_argument("--version", action="version", version=f"deskcheck {__version__}")
     return p
 
@@ -203,6 +205,16 @@ def _init_venue(argv: List[str]) -> int:
     return 0
 
 
+TIP = ("No errors. If deskcheck helped, a star on GitHub helps other authors find it, and false-positive "
+       "reports help even more: https://github.com/ngtiendong/Deskcheck (hide this with --no-tip)")
+
+
+def show_tip(report, args, interactive: bool) -> bool:
+    """One line, only for a person at a terminal, only when the paper has no errors, never in CI."""
+    return (interactive and not report.count("error") and not args.no_tip
+            and not os.environ.get("CI") and not os.environ.get("DESKCHECK_NO_TIP"))
+
+
 def main(argv: Optional[List[str]] = None) -> int:
     if argv is None:
         argv = sys.argv[1:]
@@ -223,6 +235,8 @@ def main(argv: Optional[List[str]] = None) -> int:
     else:
         color = sys.stdout.isatty() and not args.no_color and not os.environ.get("NO_COLOR")
         print(render(report, color))
+        if show_tip(report, args, sys.stdout.isatty()):
+            print(TIP)
     if report.count("error") or (args.strict and report.count("warning")):
         return 1
     return 0

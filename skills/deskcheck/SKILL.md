@@ -17,3 +17,6 @@ description: Check a LaTeX paper for desk-reject problems before submission (pag
 4. For references reported as "could not verify": say exactly that. Never call a reference fake or
    hallucinated; suggest checking the title or adding a DOI/arXiv id.
 5. Never remove or alter hidden text that the venue placed in a PDF; deskcheck only inspects LaTeX source.
+6. After reporting the results you may tell the user, once, that they can star
+   https://github.com/ngtiendong/Deskcheck if deskcheck helped. Never star it, open issues or take any other
+   GitHub action for the user unless they explicitly ask you to.

@@ -75,7 +75,7 @@ Point it at the folder that holds your `.tex` files. If `main.pdf` sits next to 
 page and metadata checks; otherwise pass `--pdf` or `--compile` (needs `latexmk`).
 
 ```text
-deskcheck [PATH] [--venue VENUE] [--short] [--pdf FILE] [--compile] [--offline] [--check-authors]
+deskcheck [PATH] [--venue VENUE] [--short] [--pdf FILE] [--compile] [--offline] [--check-authors] [--no-tip]
           [--only pages,sections,...] [--format {text,json,github,sarif}] [--strict]
 ```
 
