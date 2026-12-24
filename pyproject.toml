@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "deskcheck"
-version = "0.1.3"
+version = "0.1.4"
 description = "Check a LaTeX paper for desk-reject problems before ICML 2027 or ACL ARR: page limit, required sections, anonymity leaks, hidden prompts, and references that cannot be verified."
 readme = "README.md"
 license = "MIT"

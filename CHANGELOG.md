@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.1.4 — 2026-12-24
+
+- GitHub Action renamed to "Desk-reject check for LaTeX papers" so it can be listed on GitHub Marketplace
+  (the name "deskcheck" is taken by an existing GitHub organization). Usage is unchanged:
+  `uses: ngtiendong/Deskcheck@v0.1.4`.
+- Claude Code plugin: `claude plugin marketplace add ngtiendong/Deskcheck`, then
+  `claude plugin install deskcheck@deskcheck`.
+- Example GitHub workflow for paper repositories in `examples/github-workflow/`; README quick start works by
+  copy and paste.
+
 ## 0.1.3 — 2026-12-24
 
 - `--check-authors` (experimental, off by default): warns when a verified reference's author list differs from
