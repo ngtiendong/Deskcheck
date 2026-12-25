@@ -1,7 +1,10 @@
 # Changelog
 
-## Unreleased
+## 0.1.5 — 2026-12-25
 
+- @misc, @online, @software and @dataset entries that carry a DOI or an arXiv id (the usual way arXiv papers are cited)
+  are now looked up like any other paper. On the 238-paper sample, 25 of 27 such entries were verified; the other
+  2 hit an arXiv timeout and were reported as "not checked (network error)".
 - ACL/ARR review mode: the page check no longer says "Could not find where the main body ends" when the margin
   line number is extracted on the same line as the heading ("Limitations 573").
 - References that are not looked up are now listed as "not checked" with the reason (web page, dataset or

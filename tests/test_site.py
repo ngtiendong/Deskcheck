@@ -233,7 +233,7 @@ def test_guides_with_real_output(site, filename, title, sources, output):
 def test_home_links_marketplace(site):
     html = (site / "index.html").read_text()
     assert "github.com/marketplace/actions/desk-reject-check-for-latex-papers" in html
-    assert "ngtiendong/Deskcheck@v0.1.4" in html
+    assert "ngtiendong/Deskcheck@v0.1.5" in html
 
 
 def test_google_verification_only_on_home(site):

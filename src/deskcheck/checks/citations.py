@@ -168,6 +168,17 @@ def _short_title(found: str, title: str) -> bool:
     return ":" in title and len(head) >= 4 and norm(found) == head
 
 
+def _arxiv_id(entry: dict) -> str:
+    blob = " ".join(entry.get(k, "") for k in ("eprint", "journal", "url", "note", "archiveprefix", "howpublished"))
+    m = ARXIV_ID_RE.search(blob) if "arxiv" in blob.lower() or entry.get("eprint") else None
+    return m.group(1) if m else ""
+
+
+def _has_id(entry: dict) -> bool:
+    """A @misc-style entry with a DOI or an arXiv id is a paper that can be looked up."""
+    return bool(entry.get("doi", "").strip() or _arxiv_id(entry))
+
+
 def verify(entry: dict, fetch: Callable[[str], Optional[str]]) -> Tuple[str, str]:
     """Return (status, detail). status: verified | doi_mismatch | doi_not_found | unverified."""
     title = entry.get("title", "")
@@ -195,10 +206,9 @@ def verify(entry: dict, fetch: Callable[[str], Optional[str]]) -> Tuple[str, str
             if any(similar(t, title) >= MATCH for t in _search(fn, fetch, title, [], name)):
                 return status[0], status[1] + f" (the title itself was found in {name})"
         return status
-    blob = " ".join(entry.get(k, "") for k in ("eprint", "journal", "url", "note", "archiveprefix"))
-    m = ARXIV_ID_RE.search(blob) if "arxiv" in blob.lower() or entry.get("eprint") else None
-    if m and any(similar(t, title) >= MATCH for t in arxiv(fetch, arxiv_id=m.group(1))):
-        return "verified", f"arxiv:{m.group(1)}"
+    aid = _arxiv_id(entry)
+    if aid and any(similar(t, title) >= MATCH for t in arxiv(fetch, arxiv_id=aid)):
+        return "verified", f"arxiv:{aid}"
     down: List[str] = []
     sources += (("arxiv", arxiv),)
     for name, fn in sources:
@@ -264,7 +274,7 @@ def run(ctx: Context) -> List[Finding]:
     for e in cited:
         if not e.get("title"):
             no_title.append(e["ID"])
-        elif e.get("ENTRYTYPE") in SKIP_TYPES:
+        elif e.get("ENTRYTYPE") in SKIP_TYPES and not _has_id(e):
             not_indexed.append(e["ID"])
         else:
             todo.append(e)
@@ -316,7 +326,8 @@ def run(ctx: Context) -> List[Finding]:
     if not_indexed:
         out.append(Finding("citations", "info", f"{len(not_indexed)} reference(s) not checked (web page, dataset, "
                            "software or other @misc entry): " + _ids(not_indexed),
-                           hint="These are not indexed in Crossref, OpenAlex or arXiv; check each link by hand."))
+                           hint="These are not indexed in Crossref, OpenAlex or arXiv; check each link by hand. "
+                           "If one is a paper, add its DOI or arXiv id and it will be looked up."))
     if no_title:
         out.append(Finding("citations", "info", f"{len(no_title)} reference(s) not checked (no title in the .bib "
                            "entry): " + _ids(no_title), hint="Add a title so the reference can be looked up."))

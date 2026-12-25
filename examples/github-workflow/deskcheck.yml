@@ -10,7 +10,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: ngtiendong/Deskcheck@v0.1.4
+      - uses: ngtiendong/Deskcheck@v0.1.5
         with:
           path: .            # folder with your main .tex file
           # venue: aclarr2027  # leave out to detect it from the style file

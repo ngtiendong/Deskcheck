@@ -252,3 +252,31 @@ def test_skipped_references_are_reported_not_dropped(tmp_path):
     assert "not checked (network error): [down]" in text
     assert ctx.extras["citation_stats"]["verified"] == 1
     assert ctx.extras["citation_stats"]["not_checked"] == 2
+
+
+def test_misc_with_arxiv_id_or_doi_is_looked_up(tmp_path):
+    (tmp_path / "main.tex").write_text(
+        "\\documentclass{article}\\begin{document}\\cite{ax,dx,plain,axdown}\\bibliography{refs}\\end{document}")
+    (tmp_path / "refs.bib").write_text(
+        "@misc{ax, title={Attention Is All You Need}, eprint={1706.03762}, archivePrefix={arXiv}}\n"
+        "@misc{dx, title={A Dataset Paper}, doi={10.5281/zenodo.1}}\n"
+        "@misc{plain, title={A dataset card}, url={https://huggingface.co/datasets/x/y}}\n"
+        "@misc{axdown, title={Another arXiv paper}, howpublished={arXiv:2401.00001}}\n")
+
+    def fetch(url):
+        if "2401.00001" in url or "Another" in urllib.parse.unquote(url):
+            raise ConnectionError("arXiv down")
+        if "id_list=1706.03762" in url:
+            return ('<feed xmlns="http://www.w3.org/2005/Atom"><entry><title>Attention Is All You Need'
+                    '</title></entry></feed>')
+        if "api.datacite.org/dois/10.5281" in url:
+            return json.dumps({"data": {"attributes": {"titles": [{"title": "A Dataset Paper"}]}}})
+        return None
+
+    ctx = Context(rules=load_rules("aclarr2027"), project=load_project(tmp_path), network=True, fetch=fetch)
+    findings = citations.run(ctx)
+    text = " | ".join(f.message for f in findings)
+    assert ctx.extras["citation_stats"]["verified"] == 2                  # @misc with arXiv id, @misc with DOI
+    assert "@misc entry): [plain]" in text                                # neither: not checked
+    assert "not checked (network error): [axdown]" in text                # lookup failed: not checked, no flag
+    assert not any(f.severity == "error" for f in findings)

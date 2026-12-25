@@ -656,7 +656,7 @@ Use <code>--venue</code> to select it yourself.</p>
 <a href="https://github.com/marketplace/actions/desk-reject-check-for-latex-papers">deskcheck Action on
 GitHub Marketplace</a> runs the same checks on every push and shows each problem on the commit.</p>
 <pre><code>- uses: actions/checkout@v4
-- uses: ngtiendong/Deskcheck@v0.1.4
+- uses: ngtiendong/Deskcheck@v0.1.5
   with:
     path: .
     args: --offline</code></pre>
