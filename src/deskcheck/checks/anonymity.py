@@ -9,7 +9,7 @@ from ..findings import Finding
 from ..pdf import PdfInfo
 
 URL_RE = re.compile(r"\\(?:url|href)\s*\{([^}]+)\}|(https?://[^\s}\\]+)")
-EMAIL_RE = re.compile(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}")
+EMAIL_RE = re.compile(r"(?:[A-Za-z0-9._%+-]|\\_)+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}")  # LaTeX writes _ as \_
 GRANT_RE = re.compile(r"\b(grant|award)\s*(no\.?|number|#)?\s*[A-Z]{0,6}[-\s]?\d{4,}", re.I)
 ACK_RE = re.compile(r"\\(?:section|subsection|paragraph)\*?\s*\{\s*acknowledge?ments?\s*\}|\\begin\{ack\}", re.I)
 SELF_RE = re.compile(r"\b(?:in )?our (?:previous|prior|earlier) (?:work|paper|study)\b", re.I)
@@ -38,13 +38,18 @@ def run(ctx: Context) -> List[Finding]:
                 out.append(Finding("anonymity", "error", f"Link to a public code repository: {url}",
                                    file=f, line=ln, hint="Use an anonymous repository (anonymous.4open.science) "
                                    "or put code in the supplementary zip."))
+        seen = set()
         for m in EMAIL_RE.finditer(text):
             if body_end and m.start() > body_end.start():
                 continue
-            if m.group(0).lower().endswith(("example.com", "domain.com")):
+            email = m.group(0).replace("\\_", "_")
+            if email.lower().endswith(("example.com", "domain.com")):
                 continue
             f, ln = proj.locate(m.start())
-            out.append(Finding("anonymity", "warning", f"Email address in the paper: {m.group(0)}", file=f, line=ln))
+            if (email.lower(), f, ln) in seen:  # \href{mailto:x}{x} is one address, not two
+                continue
+            seen.add((email.lower(), f, ln))
+            out.append(Finding("anonymity", "warning", f"Email address in the paper: {email}", file=f, line=ln))
         if anon.get("forbid_acknowledgements"):
             m = ACK_RE.search(text)
             if m:

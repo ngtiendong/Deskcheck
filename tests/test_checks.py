@@ -114,3 +114,14 @@ def test_icml_ai_disclosure_after_references_is_allowed(tmp_path):
     (tmp_path / "refs.bib").write_text("")
     report = cli.run(cli.build_parser().parse_args([str(tmp_path), "--offline", "--venue", "icml2027"]))
     assert not [f for f in report.findings if f.check == "sections"]
+
+
+def test_email_with_escaped_underscore_and_mailto_counted_once(tmp_path):
+    # Seen on arXiv 2612.39101 and 2612.39664: tzy\_hit@... and \href{mailto:x}{x}.
+    (tmp_path / "main.tex").write_text(
+        "\\documentclass{article}\\begin{document}\n"
+        "\\icmlcorrespondingauthor{A}{tzy\\_hit@hit.edu.cn}\n"
+        "\\href{mailto:leon@rub.de}{leon@rub.de}\n"
+        "\\end{document}\n")
+    found = [f.message for f in anonymity.run(ctx_for(tmp_path)) if "Email" in f.message]
+    assert found == ["Email address in the paper: tzy_hit@hit.edu.cn", "Email address in the paper: leon@rub.de"]

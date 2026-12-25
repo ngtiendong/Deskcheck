@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- An address written as `\href{mailto:x}{x}` is reported once, not twice (4 of 40 recent arXiv papers had
+  this), and `name\_x@...` is shown as `name_x@...` instead of being cut at the `\_`.
 - After a run with no errors, a person at a terminal sees one line inviting a GitHub star and false-positive
   reports. Never shown in CI, in piped output or in json/github/sarif; hide it with `--no-tip` or
   `DESKCHECK_NO_TIP=1`.
