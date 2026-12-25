@@ -107,6 +107,8 @@ repos:
 
 - **"Could not verify", never "fake".** Databases miss workshop papers, theses and non-English titles. A
   reference that can't be found is a prompt to double-check, not an accusation.
+- **Nothing is skipped silently.** A reference that is not looked up (a web page, dataset or software entry,
+  a missing title, a network error) is listed as "not checked", with the reason.
 - **Hidden text is checked in the LaTeX source only, not in PDFs.** A venue may add hidden text to reviewer
   copies; deskcheck will not become a tool for finding or removing it.
 - **Local first.** Reference checks send titles, DOIs or arXiv IDs to Crossref, DataCite, OpenAlex, DBLP

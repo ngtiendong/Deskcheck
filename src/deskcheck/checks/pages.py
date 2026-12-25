@@ -11,7 +11,10 @@ from ..pdf import PdfInfo
 
 def main_body_pages(texts: List[str], stop_headings: List[str]) -> Optional[int]:
     """Number of pages before the first stop heading starts (partial page counts as a page)."""
-    pats = [re.compile(r"(^|\n)\s*(?:[A-Z]\.?\s*|\d+\.?\s*)?" + re.escape(h) + r"\s*(\n|$)", re.I)
+    # In review mode (ACL/ARR) the margin line number is extracted on the heading's line:
+    # "Limitations 573" or "573 Limitations". Allow one such number on either side, nothing else.
+    pats = [re.compile(r"(^|\n)[ \t]*(?:\d{1,4}[ \t]+)?(?:[A-Z]\.?[ \t]*|\d+\.?[ \t]*)?" + re.escape(h)
+                       + r"(?:[ \t]+\d{1,4})?[ \t]*(\n|$)", re.I)
             for h in stop_headings]
     for idx, t in enumerate(texts):
         best = None

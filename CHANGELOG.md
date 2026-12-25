@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- ACL/ARR review mode: the page check no longer says "Could not find where the main body ends" when the margin
+  line number is extracted on the same line as the heading ("Limitations 573").
+- References that are not looked up are now listed as "not checked" with the reason (web page, dataset or
+  software entry; no title; network error) instead of being left out. The References line shows "not checked N".
 - An address written as `\href{mailto:x}{x}` is reported once, not twice (4 of 40 recent arXiv papers had
   this), and `name\_x@...` is shown as `name_x@...` instead of being cut at the `\_`.
 - After a run with no errors, a person at a terminal sees one line inviting a GitHub star and false-positive

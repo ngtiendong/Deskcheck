@@ -1,4 +1,5 @@
 import json
+import urllib.parse
 
 from deskcheck import cli
 from deskcheck.checks import citations
@@ -225,3 +226,29 @@ def test_unverified_book_is_info_not_warning(tmp_path):
     by_sev = {f.severity: f for f in citations.run(ctx)}
     assert "often not indexed" in by_sev["info"].message and "knuth" in by_sev["info"].message
     assert "[x]" in by_sev["warning"].message
+
+
+def test_skipped_references_are_reported_not_dropped(tmp_path):
+    (tmp_path / "main.tex").write_text(
+        "\\documentclass{article}\\begin{document}\\cite{hfdata,notitle,paper,down}"
+        "\\bibliography{refs}\\end{document}")
+    (tmp_path / "refs.bib").write_text(
+        "@misc{hfdata, title={A dataset card}, howpublished={\\url{https://huggingface.co/datasets/x/y}}}\n"
+        "@article{notitle, author={Doe, Jane}, year={2025}}\n"
+        "@article{paper, title={Attention Is All You Need}}\n"
+        "@article{down, title={A paper whose lookups all fail}}\n")
+
+    def fetch(url):
+        if "fail" in urllib.parse.unquote(url).lower():
+            raise ConnectionError("source down")
+        if "crossref" in url:
+            return json.dumps({"message": {"items": [{"title": ["Attention Is All You Need"]}]}})
+        return None
+
+    ctx = Context(rules=load_rules("aclarr2027"), project=load_project(tmp_path), network=True, fetch=fetch)
+    text = " | ".join(f.message for f in citations.run(ctx))
+    assert "not checked (web page, dataset, software or other @misc entry): [hfdata]" in text
+    assert "not checked (no title in the .bib entry): [notitle]" in text
+    assert "not checked (network error): [down]" in text
+    assert ctx.extras["citation_stats"]["verified"] == 1
+    assert ctx.extras["citation_stats"]["not_checked"] == 2

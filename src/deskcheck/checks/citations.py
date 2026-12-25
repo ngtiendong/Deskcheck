@@ -234,6 +234,11 @@ def _author_findings(e: dict, detail: str, fetch) -> List[Finding]:
                     f"{author_check.ARR_REFERENCES}. Check which version you cite.")]
 
 
+def _ids(ids, limit=10):
+    shown = ", ".join(f"[{i}]" for i in sorted(ids)[:limit])
+    return shown + (f" and {len(ids) - limit} more" if len(ids) > limit else "")
+
+
 def run(ctx: Context) -> List[Finding]:
     proj = ctx.project
     if proj is None:
@@ -255,11 +260,14 @@ def run(ctx: Context) -> List[Finding]:
         return out
     fetch = LookupTracker(ctx.fetch or http_get)
     cache = Cache() if ctx.fetch is None else None
-    todo = []
+    todo, no_title, not_indexed = [], [], []
     for e in cited:
-        if not e.get("title") or e.get("ENTRYTYPE") in SKIP_TYPES:
-            continue
-        todo.append(e)
+        if not e.get("title"):
+            no_title.append(e["ID"])
+        elif e.get("ENTRYTYPE") in SKIP_TYPES:
+            not_indexed.append(e["ID"])
+        else:
+            todo.append(e)
 
     def work(e):
         ck = "v1|" + (e.get("doi") or "") + "|" + norm(e.get("title", ""))
@@ -274,9 +282,12 @@ def run(ctx: Context) -> List[Finding]:
         return e, res
 
     stats = {"verified": 0, "unverified": 0, "doi_mismatch": 0, "doi_not_found": 0, "error": 0}
+    failed = []
     with ThreadPoolExecutor(max_workers=4) as pool:
         for e, (status, detail) in pool.map(work, todo):
             stats[status] = stats.get(status, 0) + 1
+            if status == "error":
+                failed.append(e["ID"])
             where = e.get("_file")
             if status == "verified" and ctx.check_authors and e.get("author"):
                 out += _author_findings(e, detail, fetch)
@@ -298,9 +309,18 @@ def run(ctx: Context) -> List[Finding]:
             "so some references were only checked in Crossref and arXiv.",
             hint="Set DESKCHECK_OPENALEX_KEY (free key: https://openalex.org/settings/api) or re-run tomorrow.",
         ))
+    # Every cited reference is accounted for: a reference that was not looked up is said so, with the reason.
     if stats["error"]:
-        out.append(Finding("citations", "info", f"{stats['error']} reference(s) skipped: network error.",
-                           hint="Re-run later, or use --offline."))
+        out.append(Finding("citations", "info", f"{stats['error']} reference(s) not checked (network error): "
+                           + _ids(failed), hint="Re-run later, or use --offline."))
+    if not_indexed:
+        out.append(Finding("citations", "info", f"{len(not_indexed)} reference(s) not checked (web page, dataset, "
+                           "software or other @misc entry): " + _ids(not_indexed),
+                           hint="These are not indexed in Crossref, OpenAlex or arXiv; check each link by hand."))
+    if no_title:
+        out.append(Finding("citations", "info", f"{len(no_title)} reference(s) not checked (no title in the .bib "
+                           "entry): " + _ids(no_title), hint="Add a title so the reference can be looked up."))
+    stats["not_checked"] = len(not_indexed) + len(no_title)
     if cache is not None:
         cache.save()
     ctx.extras["citation_stats"] = stats

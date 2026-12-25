@@ -142,7 +142,8 @@ def render(report: Report, color: bool) -> str:
     lines.append("")
     stats = report.extras.get("citation_stats")
     if stats:
-        lines.append("References: " + ", ".join(f"{k} {v}" for k, v in stats.items() if v))
+        names = {"not_checked": "not checked"}
+        lines.append("References: " + ", ".join(f"{names.get(k, k)} {v}" for k, v in stats.items() if v))
     nxt = [d for d in report.extras.get("deadlines", []) if not d["passed"]]
     if nxt:
         d = nxt[0]
