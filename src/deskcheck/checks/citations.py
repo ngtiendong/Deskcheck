@@ -258,6 +258,11 @@ def run(ctx: Context) -> List[Finding]:
     bibs = proj.bib_files()
     entries = load_bibs(bibs)
     if keys and not bibs and "thebibliography" not in proj.text:
+        if proj.main.with_suffix(".bbl").is_file():
+            # arXiv sources and some shared projects keep only the compiled .bbl: the PDF is fine.
+            return [Finding("citations", "info", "References were not checked: only a .bbl file was found, "
+                            "no .bib file.", file=proj.main.name,
+                            hint="Run deskcheck on the folder that has the .bib file to check the references.")]
         return [Finding("citations", "warning", "Citations found but no .bib file.", file=proj.main.name)]
     if bibs:
         for k in keys:

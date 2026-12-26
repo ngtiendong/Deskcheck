@@ -36,8 +36,9 @@ def run(ctx: Context) -> List[Finding]:
                                    file=f, line=ln))
             elif host in CODE_HOSTS:
                 out.append(Finding("anonymity", "error", f"Link to a public code repository: {url}",
-                                   file=f, line=ln, hint="Use an anonymous repository (anonymous.4open.science) "
-                                   "or put code in the supplementary zip."))
+                                   file=f, line=ln, hint="If it is your own code or data, use an anonymous repository "
+                                   "(anonymous.4open.science) or the supplementary zip. A link to someone else's "
+                                   "public tool or dataset that you only use is fine."))
         seen = set()
         for m in EMAIL_RE.finditer(text):
             if body_end and m.start() > body_end.start():

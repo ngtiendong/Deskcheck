@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased
+
+- A cited paper folder with a compiled `.bbl` but no `.bib` (as in arXiv sources) now gets an info line,
+  "References were not checked: only a .bbl file was found", instead of the warning "Citations found but no
+  .bib file". With neither file the warning stays.
+- The hint for a link to a public repository now says that a link to someone else's public tool or dataset is
+  fine; only your own code or data must be anonymised. The finding itself is unchanged.
+- ACL 2027 (ARR) rules re-checked against the official pages on 2026-12-26: no change needed.
+
 ## 0.1.5 — 2026-12-25
 
 - @misc, @online, @software and @dataset entries that carry a DOI or an arXiv id (the usual way arXiv papers are cited)

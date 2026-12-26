@@ -280,3 +280,13 @@ def test_misc_with_arxiv_id_or_doi_is_looked_up(tmp_path):
     assert "@misc entry): [plain]" in text                                # neither: not checked
     assert "not checked (network error): [axdown]" in text                # lookup failed: not checked, no flag
     assert not any(f.severity == "error" for f in findings)
+
+
+def test_bbl_without_bib_is_info_not_warning(tmp_path):
+    (tmp_path / "main.tex").write_text("\\documentclass{article}\\begin{document}\\cite{a}\\bibliography{refs}"
+                                       "\\end{document}")
+    ctx = Context(rules=load_rules("aclarr2027"), project=load_project(tmp_path), network=False)
+    assert [f.severity for f in citations.run(ctx)] == ["warning"]          # nothing at all: a real problem
+    (tmp_path / "main.bbl").write_text("\\begin{thebibliography}{1}\\bibitem{a} A.\\end{thebibliography}")
+    finding, = citations.run(Context(rules=load_rules("aclarr2027"), project=load_project(tmp_path), network=False))
+    assert finding.severity == "info" and "only a .bbl" in finding.message

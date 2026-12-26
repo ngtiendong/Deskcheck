@@ -130,7 +130,8 @@ def test_email_with_escaped_underscore_and_mailto_counted_once(tmp_path):
 def test_stop_heading_with_review_line_number():
     # ACL/ARR review mode prints line numbers in the margin; text extraction glues them to the heading.
     body = "Some body text that fills the page.\n"
-    for heading in ("Limitations", "Limitations 573", "573 Limitations", "573 A Appendix", "References 591"):
+    for heading in ("Limitations", "Limitations 573", "573 Limitations", "573 A Appendix", "References 591",
+                    "12 Limitations 735", "735 12 Limitations"):
         texts = [body * 40, body * 10 + heading + "\n" + body]
         assert main_body_pages(texts, ["Limitations", "Appendix", "References"]) == 2, heading
     # Body text that merely contains the word, or a heading followed by other words, is not a stop.
