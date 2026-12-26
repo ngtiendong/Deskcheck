@@ -197,7 +197,7 @@ def test_acl_arr_rules(site):
     assert f'href="{REFS}"' in html
     assert "prompt injection" in text and "hallucitations" in text
     assert "must not add new methods or results" in text
-    assert "Last checked against the official source: 2026-12-24" in html
+    assert "Last checked against the official source: 2026-12-26" in html
     assert not (site / "check-latex-references.html").exists()
 
 

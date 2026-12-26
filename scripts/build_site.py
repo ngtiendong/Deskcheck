@@ -29,7 +29,7 @@ ICML_AUTHORS = "https://icml.cc/Conferences/2027/AuthorInstructions"
 ICML_GENAI = "https://icml.cc/Conferences/2027/UseOfGenerativeAIByAuthors"
 ICLR_REVIEW = "https://blog.iclr.cc/2026/03/31/a-retrospective-on-the-iclr-2026-review-process/"
 # Date the site-only ARR text below (references page and ACL call-for-papers rules) was checked.
-ARR_CHECKED = "2026-12-26"
+ARR_CHECKED = "2026-12-24"
 RUN = '<pre class="command"><code>uvx deskcheck paper/</code></pre>'
 SOURCES = {
     "cfp": "Call for papers",
